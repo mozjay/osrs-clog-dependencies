@@ -4,10 +4,20 @@ A Python tool that builds dependency chains for OSRS items based on collection l
 
 ## Overview
 
-- Fetches collection log items, recipes, and item IDs from the OSRS Wiki
-- An item is restricted only if **all** its recipes ultimately require clog items - any clog-free recipe makes it unrestricted
+- Fetches collection log items, recipes, item IDs, shop stock and drop tables from the OSRS Wiki
+- An item is restricted only if **every** way to get it needs clog items - a clog-free recipe, a shop that stocks it, or its own drop source all make it obtainable without the unlock
+- A recipe that needs the item it makes - directly, or around a loop such as crystal recolours - doesn't count as a way to get it
 - Clog items can also unlock each other via crafting ("effective unlocking")
 - Outputs `clog_restrictions.json` with `collectionLogItems` (clog items + variants) and `derivedItems` (items that require them)
+
+### Acquisition routes beyond recipes
+
+Two more wiki `bucket` tables feed the output, both as plain booleans - which shop or which monster is the wiki's job, not ours:
+
+- **`storeline`** -> `shop_buyable` on 194 clog items. Blanket: it also covers reward shops where buying **is** how you earn the log slot (Graceful, Void, Forestry).
+- **`dropsline`** -> `drop_obtainable`, plus `clog_dependencies_drop_free` for what an item needs once drops count. The plugin has no recipe graph, so it can't derive that freeing Splitbark body also frees Bloodbark body - both answers have to ship. 20 items become unrestricted, 10 keep a smaller dependency set.
+
+Clog items and their variants are never treated as drop-obtainable: getting one as a drop is the act that fills the log slot.
 
 ## Usage
 
@@ -60,12 +70,13 @@ Some items can't be auto-detected from the wiki's recipe graph:
 
 - **`manual_recipes.json`** - items that share display names with base items, or otherwise resolve to the wrong recipe. Each run prompts you to add/decline any newly-detected candidates (`--skip-manual-review` to skip this).
 - **`manual_dependency_overrides.json`** - items that are byproducts of a clog-gated recipe but have no recipe of their own in the wiki graph, so the resolver would otherwise treat them as free base materials.
+- **`manual_recipe_additions.json`** - patches the recipe graph for gates the wiki can't express: `recipes` defines recipes for an item that has none, `extra_materials` appends a material to every recipe of an item, `ignore_drop_sources` excludes an item from the drop exemption. Used for bloodbark/swampbark, which in game need a runescroll the wiki recipe omits.
 
 ## File Structure
 
 - `clog_dependency_builder.py` - main script
 - `build_explorer.py` - dependency graph explorer
 - `pyproject.toml` / `uv.lock` - dependencies (managed with `uv`)
-- `manual_recipes.json`, `manual_dependency_overrides.json`, `manual_candidate_decisions.json` - manual data (see above)
+- `manual_recipes.json`, `manual_dependency_overrides.json`, `manual_recipe_additions.json`, `manual_candidate_decisions.json` - manual data (see above)
 - `cache/` - cached wiki data (7 day TTL)
 - `output/` - generated output files

@@ -381,5 +381,83 @@
         30060
       ]
     ]
+  },
+  "graceful hood (fremennik)": {
+    "name": "graceful hood (fremennik)",
+    "item_ids": [
+      35039,
+      35041
+    ],
+    "clog_dependencies": [
+      [
+        30045,
+        35027
+      ]
+    ]
+  },
+  "graceful cape (fremennik)": {
+    "name": "graceful cape (fremennik)",
+    "item_ids": [
+      35042,
+      35044
+    ],
+    "clog_dependencies": [
+      [
+        30048,
+        35027
+      ]
+    ]
+  },
+  "graceful top (fremennik)": {
+    "name": "graceful top (fremennik)",
+    "item_ids": [
+      35045,
+      35047
+    ],
+    "clog_dependencies": [
+      [
+        30051,
+        35027
+      ]
+    ]
+  },
+  "graceful legs (fremennik)": {
+    "name": "graceful legs (fremennik)",
+    "item_ids": [
+      35048,
+      35050
+    ],
+    "clog_dependencies": [
+      [
+        30054,
+        35027
+      ]
+    ]
+  },
+  "graceful gloves (fremennik)": {
+    "name": "graceful gloves (fremennik)",
+    "item_ids": [
+      35051,
+      35053
+    ],
+    "clog_dependencies": [
+      [
+        30057,
+        35027
+      ]
+    ]
+  },
+  "graceful boots (fremennik)": {
+    "name": "graceful boots (fremennik)",
+    "item_ids": [
+      35054,
+      35056
+    ],
+    "clog_dependencies": [
+      [
+        30060,
+        35027
+      ]
+    ]
   }
 }

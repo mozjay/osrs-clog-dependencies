@@ -1,0 +1,80 @@
+{
+  "runescroll of bloodbark": {
+    "recipes": [
+      [
+        "Bloody notes"
+      ]
+    ],
+    "reason": "Obtained from Shade Catacombs chests, but the chest drops Bloody notes (a collection log item) until the player has read it, and only then drops the scroll instead. The wiki has no recipe for the scroll, so the resolver would treat it as a free base material. The scroll's own drop table is therefore not a clog-free route to it, so it is excluded from the drop-obtainable exemption.",
+    "ignore_drop_sources": true
+  },
+  "runescroll of swampbark": {
+    "recipes": [
+      [
+        "Tree wizards' journal"
+      ]
+    ],
+    "reason": "Obtained from Shade Catacombs chests, but the chest drops Tree wizards' journal (a collection log item) until the player has read it, and only then drops the scroll instead. The wiki has no recipe for the scroll, so the resolver would treat it as a free base material. The scroll's own drop table is therefore not a clog-free route to it, so it is excluded from the drop-obtainable exemption.",
+    "ignore_drop_sources": true
+  },
+  "bloodbark helm": {
+    "extra_materials": [
+      "Runescroll of bloodbark"
+    ],
+    "reason": "Infusing bloodbark armour requires having read the Runescroll of bloodbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "bloodbark body": {
+    "extra_materials": [
+      "Runescroll of bloodbark"
+    ],
+    "reason": "Infusing bloodbark armour requires having read the Runescroll of bloodbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "bloodbark legs": {
+    "extra_materials": [
+      "Runescroll of bloodbark"
+    ],
+    "reason": "Infusing bloodbark armour requires having read the Runescroll of bloodbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "bloodbark gauntlets": {
+    "extra_materials": [
+      "Runescroll of bloodbark"
+    ],
+    "reason": "Infusing bloodbark armour requires having read the Runescroll of bloodbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "bloodbark boots": {
+    "extra_materials": [
+      "Runescroll of bloodbark"
+    ],
+    "reason": "Infusing bloodbark armour requires having read the Runescroll of bloodbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "swampbark helm": {
+    "extra_materials": [
+      "Runescroll of swampbark"
+    ],
+    "reason": "Infusing swampbark armour requires having read the Runescroll of swampbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "swampbark body": {
+    "extra_materials": [
+      "Runescroll of swampbark"
+    ],
+    "reason": "Infusing swampbark armour requires having read the Runescroll of swampbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "swampbark legs": {
+    "extra_materials": [
+      "Runescroll of swampbark"
+    ],
+    "reason": "Infusing swampbark armour requires having read the Runescroll of swampbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "swampbark gauntlets": {
+    "extra_materials": [
+      "Runescroll of swampbark"
+    ],
+    "reason": "Infusing swampbark armour requires having read the Runescroll of swampbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  },
+  "swampbark boots": {
+    "extra_materials": [
+      "Runescroll of swampbark"
+    ],
+    "reason": "Infusing swampbark armour requires having read the Runescroll of swampbark. The wiki recipe lists only the splitbark piece and the runes, so without this the armour looks gated solely on Fine cloth."
+  }
+}

@@ -28,6 +28,9 @@ from clog_dependency_builder import (
     load_manual_recipes,
     is_redundant_untradeable_restriction,
     find_clog_crafting_recipes,
+    load_manual_recipe_additions,
+    build_drop_obtainable_names,
+    build_shop_buyable_names,
 )
 
 
@@ -108,8 +111,13 @@ def build_export_data(
     all_ids: Dict[str, list],
     tradeable_names: Set[str],
     manual_recipes: Dict[str, dict],
+    drop_free_resolver: DependencyResolver = None,
+    drop_obtainable_names: Set[str] = None,
+    shop_buyable_names: Set[str] = None,
 ) -> dict:
     clog_id_to_name = {item_id: item.name.lower() for item_id, item in clog_items.items()}
+    drop_obtainable_names = drop_obtainable_names or set()
+    shop_buyable_names = shop_buyable_names or set()
     reachable = build_reachable_items(resolver, manual_recipes)
 
     items = {}
@@ -125,6 +133,8 @@ def build_export_data(
             "status": "base_material",
             "best_recipe_idx": None,
             "craftable_from": None,
+            "drop_obtainable": name in drop_obtainable_names,
+            "shop_buyable": name in shop_buyable_names,
         }
 
         if name in resolver.clog_names:
@@ -163,7 +173,19 @@ def build_export_data(
                     item_ids = compute_item_ids(name, primary_ids, all_ids)
                     if item_ids:
                         entry["item_ids"] = item_ids
-                        entry["status"] = "derived"
+                        # Mirrors clog_dependencies_drop_free in the shipped
+                        # data: restricted today, but unrestricted once items
+                        # with their own drop source count as obtainable.
+                        drop_free = (
+                            drop_free_resolver.find_all_minimum_clog_dependency_sets(name)
+                            if drop_free_resolver is not None else all_dep_sets
+                        )
+                        if not drop_free:
+                            entry["status"] = "derived_drop_free"
+                        else:
+                            entry["status"] = "derived"
+                            if set(drop_free) != set(all_dep_sets):
+                                entry["min_deps_drop_free"] = sorted(min(drop_free, key=len))
                     else:
                         entry["status"] = "pruned_no_id"
             elif entry["recipes"]:
@@ -228,6 +250,7 @@ const DATA = __DATA_JSON__;
 const STATUS_LABELS = {
   clog_item: "CLOG ITEM",
   derived: "RESTRICTED",
+  derived_drop_free: "RESTRICTED (unless drops count)",
   pruned_redundant: "PRUNED (redundant untradeable)",
   pruned_no_id: "PRUNED (no item ID)",
   not_restricted: "NOT RESTRICTED",
@@ -236,6 +259,7 @@ const STATUS_LABELS = {
 const STATUS_CLASS = {
   clog_item: "b-clog",
   derived: "b-derived",
+  derived_drop_free: "b-derived",
   pruned_redundant: "b-pruned",
   pruned_no_id: "b-pruned",
   not_restricted: "b-notrestricted",
@@ -244,6 +268,7 @@ const STATUS_CLASS = {
 const STATUS_COLORS = {
   clog_item: "#6a4fb3",
   derived: "#2a8f4d",
+  derived_drop_free: "#5fa832",
   pruned_redundant: "#b3552a",
   pruned_no_id: "#b3552a",
   not_restricted: "#888888",
@@ -720,14 +745,35 @@ def main():
     recipes = wiki_client.fetch_all_recipes(force_refresh=False)
     primary_ids, all_ids, page_ids, tradeable_names = wiki_client.fetch_all_items(force_refresh=False)
 
+    shop_lines = wiki_client.fetch_shop_lines(force_refresh=False)
+    drop_lines = wiki_client.fetch_drop_lines(force_refresh=False)
+    shop_buyable_names = build_shop_buyable_names(shop_lines)
+    drop_obtainable_names = build_drop_obtainable_names(drop_lines)
+
+    recipe_additions = load_manual_recipe_additions()
+    drop_source_exclusions = {
+        name for name, entry in recipe_additions.items() if entry.get("ignore_drop_sources")
+    }
+
     resolver = DependencyResolver(clog_items)
     resolver.build_recipe_graph(recipes)
+    resolver.apply_manual_recipe_additions(recipe_additions)
     resolver.build_variant_relationships(primary_ids, all_ids)
+
+    # Same second pass generate_output_json uses, so the explorer's
+    # "unless drops count" badge can't disagree with the shipped data
+    drop_free_names = drop_obtainable_names - resolver.clog_variant_names - drop_source_exclusions
+    drop_free_resolver = DependencyResolver(clog_items, free_names=drop_free_names)
+    drop_free_resolver.recipes_by_item = resolver.recipes_by_item
 
     manual_recipes = load_manual_recipes()
 
     print("Computing reachable clog-relevant item set...")
-    export_data = build_export_data(resolver, clog_items, primary_ids, all_ids, tradeable_names, manual_recipes)
+    export_data = build_export_data(
+        resolver, clog_items, primary_ids, all_ids, tradeable_names, manual_recipes,
+        drop_free_resolver=drop_free_resolver, drop_obtainable_names=drop_obtainable_names,
+        shop_buyable_names=shop_buyable_names
+    )
     print(f"  {len(export_data)} items included")
 
     vis_js, vis_css = load_vis_assets()
