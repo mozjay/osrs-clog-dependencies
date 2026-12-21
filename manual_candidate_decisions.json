@@ -71,12 +71,12 @@
   },
   "occult altar": {
     "status": "declined",
-    "recipe_hash": "c5b56d418426",
+    "recipe_hash": "acba770dd039",
     "reason": "no item ID found on wiki - no resolution possible"
   },
   "ornate rejuvenation pool": {
     "status": "declined",
-    "recipe_hash": "e43ce8a0b60e",
+    "recipe_hash": "8dbbf0de3343",
     "reason": "no item ID found on wiki - no resolution possible"
   },
   "volcanic theme": {
@@ -121,7 +121,7 @@
   },
   "ornate undead combat dummy": {
     "status": "declined",
-    "recipe_hash": "43fbe6c49954",
+    "recipe_hash": "fc96dc7a4c4c",
     "reason": "no item ID found on wiki - no resolution possible"
   },
   "mounted harpoonfish": {
@@ -332,5 +332,39 @@
     "status": "declined",
     "recipe_hash": "43b1a02d560b",
     "reason": "no item ID found on wiki - no resolution possible"
+  },
+  "ghostly sail": {
+    "status": "declined",
+    "recipe_hash": "6ca19eb7481f",
+    "reason": "no item ID found on wiki - no resolution possible"
+  },
+  "fremennik sail": {
+    "status": "declined",
+    "recipe_hash": "4e90ff0e35b8",
+    "reason": "no item ID found on wiki - no resolution possible"
+  },
+  "graceful hood (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "61bc799d13ae"
+  },
+  "graceful cape (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "d637e10f24f1"
+  },
+  "graceful top (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "f2d003f89c46"
+  },
+  "graceful legs (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "3a250e389575"
+  },
+  "graceful gloves (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "8e58303f8e0b"
+  },
+  "graceful boots (fremennik)": {
+    "status": "accepted",
+    "recipe_hash": "c60a84385b9c"
   }
 }

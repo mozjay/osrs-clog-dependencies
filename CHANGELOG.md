@@ -1,5 +1,71 @@
 # Changelog
 
+## [1.6.1] - 2026-12-21
+
+### Collection Log Items
++ Added: 34646
++ Added: 34659
++ Added: 34661
++ Added: 34663
++ Added: 34665
++ Added: 34667
++ Added: 34669
++ Added: 34671
++ Added: 34673
++ Added: 34675
++ Added: 34677
++ Added: 34679
++ Added: 34681
++ Added: 34717
++ Added: 34719
++ Added: 34722
++ Added: 34727
++ Added: 35027
++ Added: 35029
++ Added: 35031
++ Added: 35033
+~ Changed: Karil's leatherskirt (ID 4738) - all_ids updated
+~ Changed: Fighter torso (ID 10551) - all_ids updated
+~ Changed: Bandos chestplate (ID 11832) - all_ids updated
+~ Changed: Dragon boots (ID 11840) - all_ids updated
+~ Changed: Graceful hood (ID 11850) - all_ids updated
+~ Changed: Graceful cape (ID 11852) - all_ids updated
+~ Changed: Graceful top (ID 11854) - all_ids updated
+~ Changed: Graceful legs (ID 11856) - all_ids updated
+~ Changed: Graceful gloves (ID 11858) - all_ids updated
+~ Changed: Graceful boots (ID 11860) - all_ids updated
+~ Changed: Graceful hood (ID 21061) - all_ids updated
+~ Changed: Graceful cape (ID 21064) - all_ids updated
+~ Changed: Graceful top (ID 21067) - all_ids updated
+~ Changed: Graceful legs (ID 21070) - all_ids updated
+~ Changed: Graceful gloves (ID 21073) - all_ids updated
+~ Changed: Graceful boots (ID 21076) - all_ids updated
+~ Changed: Supply crate (ID 24884) - all_ids updated
+~ Changed: Graceful hood (ID 30045) - all_ids updated
+~ Changed: Graceful cape (ID 30048) - all_ids updated
+~ Changed: Graceful top (ID 30051) - all_ids updated
+~ Changed: Graceful legs (ID 30054) - all_ids updated
+~ Changed: Graceful gloves (ID 30057) - all_ids updated
+~ Changed: Graceful boots (ID 30060) - all_ids updated
+
+### Derived Items
++ Added: ascension bolts
++ Added: diamond ascension bolts
++ Added: diamond ascension bolts (e)
++ Added: dragon shortsword (cr)
++ Added: fighter torso (broken)
++ Added: fighter torso (l)
++ Added: fighter torso (l) (broken)
++ Added: fighter torso (l)(or)
++ Added: fighter torso (or)
++ Added: obligator
++ Added: onyx ascension bolts
++ Added: onyx ascension bolts (e)
++ Added: zorya's tome
+- Removed: dragon sword (cr)
+~ Changed: abyssal tentacle - item_ids updated
+~ Changed: torva full helm - item_ids updated
+
 ## [1.6.0] - 2026-09-07
 
 ### Collection Log Items
