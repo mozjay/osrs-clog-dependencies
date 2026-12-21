@@ -649,6 +649,10 @@ class DependencyResolver:
         self._all_dep_sets_cache: Dict[str, List[frozenset]] = {}
         self._tradeable_intermediate_cache: Dict[str, bool] = {}
 
+        # Items in a recipe loop that nothing outside the loop leads into,
+        # treated as unrestricted (see _resolve). Kept for diagnostics.
+        self.loop_fallback_items: Set[str] = set()
+
     def build_recipe_graph(self, recipes: List[dict]):
         """Build a graph of item -> list of recipes (each recipe is a list of materials)."""
         print("Building recipe graph...")
@@ -779,6 +783,9 @@ class DependencyResolver:
 
         print(f"  Total: Added {variants_added} variant items, updated {variants_updated} existing items")
 
+        # Phase 2 resolved items while it was still adding edges; start clean
+        self._clear_caches()
+
     def _process_variant_patterns(
         self,
         base_name: str,
@@ -835,49 +842,259 @@ class DependencyResolver:
                         has_base = True
                         break
 
-                if not has_base:
+                # The reverse link already exists (base is made from the
+                # variant - e.g. "Blade of saeldor (inactive)" matched by both
+                # the inactive and reverse-inactive patterns). Adding this one
+                # too would make each require the other, a loop with no way in.
+                variant_is_material_of_base = any(
+                    variant_name in recipe
+                    for recipe in self.recipes_by_item.get(base_name, [])
+                )
+
+                if not has_base and not variant_is_material_of_base:
                     # Add base item as an additional material to existing recipe
                     for recipe in self.recipes_by_item[variant_name]:
                         recipe.append(base_name)
-                    # Clear cache since we modified recipes
-                    if variant_name in self._min_dep_cache:
-                        del self._min_dep_cache[variant_name]
-                    if variant_name in self._all_dep_sets_cache:
-                        del self._all_dep_sets_cache[variant_name]
+                    # Anything that uses the variant changes too, not just the
+                    # variant itself - drop every cached answer
+                    self._clear_caches()
                     updated += 1
             else:
                 # No recipe - create a "virtual recipe" that just requires the base item
                 self.recipes_by_item[variant_name] = [[base_name]]
+                self._clear_caches()
                 added += 1
 
         return added, updated
+
+    # --- Dependency resolution -------------------------------------------------
+    #
+    # The recipe graph has cycles: every crystal recolour can be made from every
+    # other recolour of the same item (Bow of faerdhinen (c) (amlodd) <- Bow of
+    # faerdhinen (c) + crystal of amlodd, and back again). A recipe that needs
+    # the item it is producing - directly or around a loop - is not a way to get
+    # that item, so on that path it is INFEASIBLE, never free. Treating it as
+    # free (the old visited-set skip) left recolours needing only a shop
+    # crystal, i.e. unrestricted (issue #14).
+    #
+    # A plain DFS can't get this right with caching: the answer for an item
+    # inside a loop depends on which loop member the walk entered from. So each
+    # analysis resolves whole strongly connected components (Tarjan), in
+    # dependency order: an acyclic item is computed once from its materials'
+    # final values, and the members of a loop are iterated together from
+    # INFEASIBLE until nothing changes. Values only ever improve (smaller sets,
+    # more alternatives), so that always settles; the cap is a safety net.
+
+    _NOT_LEAF = object()
+    _NO_CHANGE = object()
+    _MAX_SCC_ROUNDS = 1000
+    _MAX_DEP_SETS = 50
+
+    def _clear_caches(self):
+        self._min_dep_cache.clear()
+        self._all_dep_sets_cache.clear()
+        self._tradeable_intermediate_cache.clear()
+
+    def _recipe_materials(self, item_name_lower: str) -> List[str]:
+        """Every distinct material across an item's recipes, lowercased."""
+        seen: Dict[str, None] = {}
+        for recipe in self.recipes_by_item.get(item_name_lower, []):
+            for material in recipe:
+                seen.setdefault(material.lower(), None)
+        return list(seen)
+
+    def _unresolved_sccs(self, root: str, is_resolved, successors) -> List[List[str]]:
+        """
+        Strongly connected components of the unresolved part of the graph
+        reachable from root, dependencies first (Tarjan's emission order).
+        Iterative, so deep recipe chains can't hit the recursion limit.
+        """
+        index: Dict[str, int] = {}
+        lowlink: Dict[str, int] = {}
+        on_stack: Set[str] = set()
+        stack: List[str] = []
+        sccs: List[List[str]] = []
+        counter = 0
+
+        work = [(root, iter(successors(root)))]
+        index[root] = lowlink[root] = counter
+        counter += 1
+        stack.append(root)
+        on_stack.add(root)
+
+        while work:
+            node, children = work[-1]
+            advanced = False
+            for child in children:
+                if is_resolved(child):
+                    continue
+                if child not in index:
+                    index[child] = lowlink[child] = counter
+                    counter += 1
+                    stack.append(child)
+                    on_stack.add(child)
+                    work.append((child, iter(successors(child))))
+                    advanced = True
+                    break
+                if child in on_stack:
+                    lowlink[node] = min(lowlink[node], index[child])
+            if advanced:
+                continue
+
+            work.pop()
+            if work:
+                parent = work[-1][0]
+                lowlink[parent] = min(lowlink[parent], lowlink[node])
+            if lowlink[node] == index[node]:
+                component = []
+                while True:
+                    member = stack.pop()
+                    on_stack.discard(member)
+                    component.append(member)
+                    if member == node:
+                        break
+                sccs.append(component)
+
+        return sccs
+
+    def _resolve(self, item_name: str, cache: dict, leaf, compute, better,
+                 initial, fallback, successors=None):
+        """
+        Shared SCC driver for the per-item analyses below.
+
+        leaf(name)            -> value, or _NOT_LEAF if the name needs its recipes
+        compute(name, lookup) -> value from the current values of its materials
+        better(cur, new)      -> the improved value, or _NO_CHANGE
+        initial               -> starting value for loop members (INFEASIBLE)
+        fallback              -> value for a loop member still at `initial` once
+                                 the loop has settled (no way into the loop at
+                                 all), or None to leave it as is
+        successors(name)      -> the materials compute() will look up
+        """
+        if successors is None:
+            successors = self._recipe_materials
+
+        def is_resolved(name: str) -> bool:
+            if name in cache:
+                return True
+            value = leaf(name)
+            if value is self._NOT_LEAF:
+                return False
+            cache[name] = value
+            return True
+
+        root = item_name.lower()
+        if is_resolved(root):
+            return cache[root]
+
+        for component in self._unresolved_sccs(root, is_resolved, successors):
+            values = {name: initial for name in component}
+
+            def lookup(name: str):
+                if name in values:
+                    return values[name]
+                if not is_resolved(name):  # unreachable: Tarjan resolved it first
+                    raise RuntimeError(f"'{name}' looked up before being resolved")
+                return cache[name]
+
+            single = len(component) == 1 and component[0] not in successors(component[0])
+            if single:
+                values[component[0]] = compute(component[0], lookup)
+            else:
+                active = sorted(component)
+                while active:
+                    for _ in range(self._MAX_SCC_ROUNDS):
+                        changed = False
+                        for name in active:
+                            improved = better(values[name], compute(name, lookup))
+                            if improved is not self._NO_CHANGE:
+                                values[name] = improved
+                                changed = True
+                        if not changed:
+                            break
+                    else:
+                        print(f"  Warning: recipe loop through '{active[0]}' "
+                              f"({len(component)} items) did not settle in "
+                              f"{self._MAX_SCC_ROUNDS} rounds")
+                    if fallback is None:
+                        break
+                    # Members nothing outside the loop can reach are made some
+                    # other way than by recipe - same as an item with no
+                    # recipes. Pin them, then let the rest improve from that.
+                    stuck = [name for name in active if values[name] is initial]
+                    if not stuck:
+                        break
+                    self.loop_fallback_items.update(stuck)
+                    for name in stuck:
+                        values[name] = fallback
+                    active = [name for name in active if name not in stuck]
+
+            cache.update(values)
+
+        return cache[root]
+
+    # --- Minimum dependency set (one per item) ---
+
+    def _min_leaf(self, name: str):
+        if name in self.clog_names:
+            # A clog item requires itself
+            return ({self.clog_names[name]}, 0)
+        if name in self.free_names:
+            # Obtainable outside the recipe graph (e.g. a direct monster drop),
+            # so no combination of clog items is required to get one
+            return (set(), -1)
+        if name in self.dependency_overrides:
+            # Items the recipe graph misrepresents as free base materials
+            # (see MANUAL_DEPENDENCY_OVERRIDES_FILE)
+            return (set(min(self.dependency_overrides[name], key=len)), -1)
+        if not self.recipes_by_item.get(name):
+            # No recipes - a base item (ore, logs, etc.) - no clog deps
+            return (set(), -1)
+        return self._NOT_LEAF
+
+    def _min_compute(self, name: str, lookup):
+        best: Optional[Set[int]] = None
+        best_idx = -1
+        for idx, recipe in enumerate(self.recipes_by_item[name]):
+            deps: Set[int] = set()
+            feasible = True
+            for material in recipe:
+                value = lookup(material.lower())
+                if value is None:
+                    feasible = False
+                    break
+                deps |= value[0]
+            if not feasible:
+                continue
+            if best is None or len(deps) < len(best):
+                best, best_idx = deps, idx
+                if not deps:
+                    break  # a clog-free recipe can't be beaten
+        return None if best is None else (best, best_idx)
+
+    def _min_better(self, cur, new):
+        if new is None:
+            return self._NO_CHANGE
+        if cur is None or len(new[0]) < len(cur[0]):
+            return new
+        return self._NO_CHANGE
+
+    def _min_value(self, item_name: str) -> Tuple[Set[int], int]:
+        return self._resolve(
+            item_name, self._min_dep_cache, self._min_leaf, self._min_compute,
+            self._min_better, initial=None, fallback=(set(), -1),
+        )
 
     def find_clog_dependencies_for_recipe(
         self,
         materials: List[str],
         visited: Optional[Set[str]] = None
     ) -> Set[int]:
-        """Find clog dependencies for a specific recipe (list of materials)."""
-        if visited is None:
-            visited = set()
-
-        dependencies = set()
-
+        """Find clog dependencies for a specific recipe (list of materials).
+        `visited` is accepted for compatibility and ignored."""
+        dependencies: Set[int] = set()
         for material in materials:
-            material_lower = material.lower()
-
-            # Skip if already visited (cycle prevention)
-            if material_lower in visited:
-                continue
-
-            # Check if this material is a clog item
-            if material_lower in self.clog_names:
-                dependencies.add(self.clog_names[material_lower])
-
-            # Recursively check how this material is made
-            material_deps = self.find_minimum_clog_dependencies(material_lower, visited.copy())
-            dependencies.update(material_deps)
-
+            dependencies |= self._min_value(material)[0]
         return dependencies
 
     def find_minimum_clog_dependencies(
@@ -889,119 +1106,93 @@ class DependencyResolver:
         Find the MINIMUM clog dependencies needed to create an item.
 
         If multiple recipes exist, return the one with the fewest clog dependencies.
-        If any recipe has zero clog dependencies, return empty set.
+        If any recipe has zero clog dependencies, return empty set. Recipes that
+        need the item itself (directly or via a recipe loop) are not considered.
+        `visited` is accepted for compatibility and ignored.
         """
-        if visited is None:
-            visited = set()
+        return self._min_value(item_name)[0]
 
-        item_name_lower = item_name.lower()
+    # --- All minimum dependency sets (alternatives per item) ---
 
-        # Check cache
-        if item_name_lower in self._min_dep_cache:
-            return self._min_dep_cache[item_name_lower][0]
-
-        # Prevent infinite loops
-        if item_name_lower in visited:
-            return set()
-        visited.add(item_name_lower)
-
-        # If this item is itself a clog item, it requires itself
-        if item_name_lower in self.clog_names:
-            result = {self.clog_names[item_name_lower]}
-            self._min_dep_cache[item_name_lower] = (result, 0)
-            return result
-
-        # Obtainable outside the recipe graph (e.g. a direct monster drop), so
-        # no combination of clog items is required to get one
-        if item_name_lower in self.free_names:
-            self._min_dep_cache[item_name_lower] = (set(), -1)
-            return set()
-
-        # Manual override for items the recipe graph misrepresents as free
-        # base materials (see MANUAL_DEPENDENCY_OVERRIDES_FILE)
-        if item_name_lower in self.dependency_overrides:
-            sets = self.dependency_overrides[item_name_lower]
-            result = min(sets, key=len)
-            self._min_dep_cache[item_name_lower] = (set(result), -1)
-            return set(result)
-
-        # Get all recipes for this item
-        recipes = self.recipes_by_item.get(item_name_lower, [])
-
-        if not recipes:
-            # No recipes - this is a base item (ore, logs, etc.) - no clog deps
-            self._min_dep_cache[item_name_lower] = (set(), -1)
-            return set()
-
-        # Find the recipe with minimum clog dependencies
-        min_deps = None
-        min_recipe_idx = -1
-
-        for idx, recipe_materials in enumerate(recipes):
-            recipe_deps = self.find_clog_dependencies_for_recipe(recipe_materials, visited.copy())
-
-            if min_deps is None or len(recipe_deps) < len(min_deps):
-                min_deps = recipe_deps
-                min_recipe_idx = idx
-
-                # Early exit: if we found a clog-free recipe, use it
-                if len(recipe_deps) == 0:
-                    break
-
-        result = min_deps if min_deps is not None else set()
-        self._min_dep_cache[item_name_lower] = (result, min_recipe_idx)
-        return result
-
-    def _find_all_dep_sets_for_recipe(
-        self,
-        materials: List[str],
-        visited: Set[str]
-    ) -> List[frozenset]:
-        """
-        Find all possible dependency sets for a single recipe.
-
-        For each material, get all possible dependency sets (recursively).
-        Return the Cartesian product of all materials' dependency sets,
-        with each combination merged (union) into a single set.
-
-        Returns empty list if recipe has no dependencies (base materials only).
-        """
-        # Collect all possible dep sets for each material
-        material_dep_sets: List[List[frozenset]] = []
-
-        for material in materials:
-            material_lower = material.lower()
-
-            # Skip if already visited (cycle prevention)
-            if material_lower in visited:
-                continue
-
-            # Check if this material is a clog item
-            if material_lower in self.clog_names:
-                # This material IS a clog item - it has one dep set: itself
-                material_dep_sets.append([frozenset({self.clog_names[material_lower]})])
-            else:
-                # Recursively get all dep sets for this material
-                material_all_sets = self.find_all_minimum_clog_dependency_sets(material_lower, visited.copy())
-                if material_all_sets:
-                    material_dep_sets.append(material_all_sets)
-                # If empty, material has no clog deps - doesn't contribute to Cartesian product
-
-        # If no materials have dependencies, return empty list (no restriction)
-        if not material_dep_sets:
+    def _all_leaf(self, name: str):
+        if name in self.clog_names:
+            return [frozenset({self.clog_names[name]})]
+        if name in self.free_names:
             return []
+        if name in self.dependency_overrides:
+            return self.dependency_overrides[name]
+        if not self.recipes_by_item.get(name):
+            return []
+        return self._NOT_LEAF
 
-        # Compute Cartesian product: all combinations of picking one dep set from each material
-        # Each combination is the union of the selected dep sets
+    def _cap_dep_sets(self, sets) -> List[frozenset]:
+        """Dedupe, then keep a deterministic first _MAX_DEP_SETS to prevent explosion."""
+        return sorted(set(sets), key=lambda s: sorted(s))[:self._MAX_DEP_SETS]
+
+    def _recipe_dep_sets(self, recipe: List[str], lookup) -> Optional[List[frozenset]]:
+        """
+        All dependency sets for one recipe: the Cartesian product of each
+        material's alternatives, each combination merged into one set.
+        [] if no material has clog deps (a clog-free recipe), None if a
+        material is INFEASIBLE.
+        """
         import itertools
 
-        result_sets = []
-        for combination in itertools.product(*material_dep_sets):
-            # Union all dep sets in this combination
-            merged = frozenset().union(*combination)
-            result_sets.append(merged)
+        material_dep_sets: List[List[frozenset]] = []
+        for material in recipe:
+            value = lookup(material.lower())
+            if value is None:
+                return None
+            if value:
+                material_dep_sets.append(value)
+            # [] - material has no clog deps, doesn't contribute
 
-        return result_sets
+        if not material_dep_sets:
+            return []
+        return [frozenset().union(*combination)
+                for combination in itertools.product(*material_dep_sets)]
+
+    def _all_compute(self, name: str, lookup):
+        all_dep_sets: List[frozenset] = []
+        for recipe in self.recipes_by_item[name]:
+            recipe_sets = self._recipe_dep_sets(recipe, lookup)
+            if recipe_sets is None:
+                continue
+            if not recipe_sets:
+                return []  # a clog-free recipe - unrestricted
+            all_dep_sets.extend(recipe_sets)
+
+        if not all_dep_sets:
+            return None  # every recipe is INFEASIBLE
+        min_size = min(len(s) for s in all_dep_sets)
+        return self._cap_dep_sets(s for s in all_dep_sets if len(s) == min_size)
+
+    def _all_better(self, cur, new):
+        if new is None or cur == []:
+            return self._NO_CHANGE
+        if cur is None or new == []:
+            return new
+        cur_size, new_size = len(cur[0]), len(new[0])
+        if new_size < cur_size:
+            return new
+        if new_size == cur_size:
+            merged = self._cap_dep_sets(list(cur) + list(new))
+            if merged != cur:
+                return merged
+        return self._NO_CHANGE
+
+    def _all_dep_sets(self, item_name: str) -> List[frozenset]:
+        return self._resolve(
+            item_name, self._all_dep_sets_cache, self._all_leaf, self._all_compute,
+            self._all_better, initial=None, fallback=[],
+        )
+
+    def find_recipe_dep_sets(self, recipe: List[str]) -> Optional[List[frozenset]]:
+        """
+        All dependency sets for one recipe, from each material's resolved
+        alternatives. [] for a clog-free recipe.
+        """
+        return self._recipe_dep_sets(recipe, self._all_dep_sets)
 
     def find_all_minimum_clog_dependency_sets(
         self,
@@ -1020,79 +1211,13 @@ class DependencyResolver:
         Example: Armadylean plate can be made from any Armadyl piece, so returns:
             [frozenset({11826}), frozenset({11828}), frozenset({11830})]
 
-        Returns empty list if any recipe has zero clog dependencies.
+        Returns empty list if any recipe has zero clog dependencies. Recipes
+        that need the item itself (directly or via a recipe loop) are not
+        considered. `visited` is accepted for compatibility and ignored.
         """
-        if visited is None:
-            visited = set()
+        return self._all_dep_sets(item_name)
 
-        item_name_lower = item_name.lower()
-
-        # Check cache
-        if item_name_lower in self._all_dep_sets_cache:
-            return self._all_dep_sets_cache[item_name_lower]
-
-        # Prevent infinite loops
-        if item_name_lower in visited:
-            return []
-        visited.add(item_name_lower)
-
-        # If this item is itself a clog item, it requires itself
-        if item_name_lower in self.clog_names:
-            result = [frozenset({self.clog_names[item_name_lower]})]
-            self._all_dep_sets_cache[item_name_lower] = result
-            return result
-
-        # Obtainable outside the recipe graph (e.g. a direct monster drop), so
-        # no combination of clog items is required to get one
-        if item_name_lower in self.free_names:
-            self._all_dep_sets_cache[item_name_lower] = []
-            return []
-
-        # Manual override for items the recipe graph misrepresents as free
-        # base materials (see MANUAL_DEPENDENCY_OVERRIDES_FILE)
-        if item_name_lower in self.dependency_overrides:
-            result = self.dependency_overrides[item_name_lower]
-            self._all_dep_sets_cache[item_name_lower] = result
-            return result
-
-        # Get all recipes for this item
-        recipes = self.recipes_by_item.get(item_name_lower, [])
-
-        if not recipes:
-            # No recipes - this is a base item (ore, logs, etc.) - no clog deps
-            self._all_dep_sets_cache[item_name_lower] = []
-            return []
-
-        # Collect all dep sets from all recipes
-        all_dep_sets: List[frozenset] = []
-
-        for recipe_materials in recipes:
-            recipe_dep_sets = self._find_all_dep_sets_for_recipe(recipe_materials, visited.copy())
-
-            # If this recipe has no dependencies, return empty immediately (unrestricted)
-            if not recipe_dep_sets:
-                self._all_dep_sets_cache[item_name_lower] = []
-                return []
-
-            all_dep_sets.extend(recipe_dep_sets)
-
-        # If we have no dep sets at all, return empty
-        if not all_dep_sets:
-            self._all_dep_sets_cache[item_name_lower] = []
-            return []
-
-        # Find minimum size
-        min_size = min(len(s) for s in all_dep_sets)
-
-        # Keep only sets of minimum size and deduplicate
-        minimal_sets = list({s for s in all_dep_sets if len(s) == min_size})
-
-        # Cap at 50 combinations to prevent explosion
-        if len(minimal_sets) > 50:
-            minimal_sets = minimal_sets[:50]
-
-        self._all_dep_sets_cache[item_name_lower] = minimal_sets
-        return minimal_sets
+    # --- Tradeable clog-gated intermediates ---
 
     def has_tradeable_clog_gated_intermediate(
         self,
@@ -1119,51 +1244,34 @@ class DependencyResolver:
         deliberately NOT flagged even if tradeable - their tradeability is
         irrelevant to whether a clog-gated branch elsewhere in the recipe can
         be bypassed. Clog items themselves are leaves, matching
-        _find_all_dep_sets_for_recipe's treatment - their own tradeability is
-        already checked separately by callers.
+        find_all_minimum_clog_dependency_sets' treatment - their own
+        tradeability is already checked separately by callers.
 
-        Cached by item name only (not by visited-path), matching
-        _min_dep_cache's existing behavior - the item graph is effectively a
-        DAG in practice so this is safe.
+        Resolved per recipe loop like the dependency analyses above (a member
+        of a loop reaches whatever any other member reaches), so the answer
+        doesn't depend on which item was asked about first. tradeable_names
+        is the same set for every call, so the cache is keyed by name only.
+        `visited` is accepted for compatibility and ignored.
         """
-        if visited is None:
-            visited = set()
+        def gated_materials(name: str) -> List[str]:
+            return [m for m in self._recipe_materials(name)
+                    if m not in self.clog_names and self.find_minimum_clog_dependencies(m)]
 
-        item_name_lower = item_name.lower()
+        def leaf(name: str):
+            if name in self.clog_names or not self.recipes_by_item.get(name):
+                return False
+            return self._NOT_LEAF
 
-        if item_name_lower in self._tradeable_intermediate_cache:
-            return self._tradeable_intermediate_cache[item_name_lower]
+        def compute(name: str, lookup) -> bool:
+            return any(m in tradeable_names or lookup(m) for m in gated_materials(name))
 
-        if item_name_lower in visited:
-            return False
-        visited.add(item_name_lower)
+        def better(cur: bool, new: bool):
+            return True if new and not cur else self._NO_CHANGE
 
-        if item_name_lower in self.clog_names:
-            self._tradeable_intermediate_cache[item_name_lower] = False
-            return False
-
-        result = False
-        for recipe_materials in self.recipes_by_item.get(item_name_lower, []):
-            for material in recipe_materials:
-                material_lower = material.lower()
-                if material_lower in visited or material_lower in self.clog_names:
-                    continue
-                # Only materials that themselves carry a clog-dependency
-                # footprint are relevant - a clog-free branch can't be a
-                # bypass route for a clog-gated one.
-                if not self.find_minimum_clog_dependencies(material_lower):
-                    continue
-                if material_lower in tradeable_names:
-                    result = True
-                    break
-                if self.has_tradeable_clog_gated_intermediate(material_lower, tradeable_names, visited.copy()):
-                    result = True
-                    break
-            if result:
-                break
-
-        self._tradeable_intermediate_cache[item_name_lower] = result
-        return result
+        return self._resolve(
+            item_name, self._tradeable_intermediate_cache, leaf, compute, better,
+            initial=False, fallback=None, successors=gated_materials,
+        )
 
     def get_best_recipe_index(self, item_name: str) -> Optional[int]:
         """
@@ -1371,8 +1479,9 @@ def find_clog_crafting_recipes(
     Find the clog items that can effectively unlock this clog item via crafting,
     by resolving this item's own recipes' transitive clog dependencies.
 
-    Returns the minimal sets of clog item IDs needed (excluding this item itself),
-    or None if no such recipes exist.
+    Returns the minimal sets of clog item IDs needed, or None if no such
+    recipes exist. A route that needs this item itself (directly, or through a
+    material made from it) can't be how you get it, so it's dropped.
 
     Structure: [[recipe1_deps], [recipe2_deps], ...]
     - Outer list: OR (any recipe works)
@@ -1383,9 +1492,8 @@ def find_clog_crafting_recipes(
 
     all_dep_sets: List[frozenset] = []
     for recipe_materials in recipes:
-        for dep_set in resolver._find_all_dep_sets_for_recipe(recipe_materials, {item_name_lower}):
-            dep_set = dep_set - {self_id}
-            if dep_set:
+        for dep_set in resolver.find_recipe_dep_sets(recipe_materials) or []:
+            if dep_set and self_id not in dep_set:
                 all_dep_sets.append(dep_set)
 
     if not all_dep_sets:

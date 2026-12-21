@@ -6,6 +6,7 @@ A Python tool that builds dependency chains for OSRS items based on collection l
 
 - Fetches collection log items, recipes, item IDs, shop stock and drop tables from the OSRS Wiki
 - An item is restricted only if **every** way to get it needs clog items - a clog-free recipe, a shop that stocks it, or its own drop source all make it obtainable without the unlock
+- A recipe that needs the item it makes - directly, or around a loop such as crystal recolours - doesn't count as a way to get it
 - Clog items can also unlock each other via crafting ("effective unlocking")
 - Outputs `clog_restrictions.json` with `collectionLogItems` (clog items + variants) and `derivedItems` (items that require them)
 

@@ -1,15 +1,15 @@
 {
-  "version": "1.6.1",
-  "generated": "2026-12-21 13:11:30",
+  "version": "1.7.0",
+  "generated": "2026-12-21 13:16:11",
   "stats": {
     "total_clog_items": 1738,
-    "total_derived_items": 642,
-    "items_with_clog_free_recipes": 3464,
-    "derived_items_with_multiple_ids": 52,
-    "derived_items_without_ids": 48,
+    "total_derived_items": 651,
+    "items_with_clog_free_recipes": 3418,
+    "derived_items_with_multiple_ids": 60,
+    "derived_items_without_ids": 88,
     "redundant_untradeable_items_pruned": 283,
     "clog_items_with_multiple_ids": 98,
-    "clog_items_craftable_from_other_clogs": 33,
+    "clog_items_craftable_from_other_clogs": 31,
     "clog_items_shop_buyable": 194,
     "derived_items_unrestricted_if_drops_free": 20,
     "derived_items_reduced_if_drops_free": 12
@@ -6954,12 +6954,6 @@
       ],
       "all_ids": [
         12646
-      ],
-      "craftable_from": [
-        [
-          7416,
-          7418
-        ]
       ]
     },
     "12647": {
@@ -9224,23 +9218,6 @@
       "all_ids": [
         20275,
         20278
-      ],
-      "craftable_from": [
-        [
-          7329
-        ],
-        [
-          7330
-        ],
-        [
-          7331
-        ],
-        [
-          10326
-        ],
-        [
-          10327
-        ]
       ]
     },
     "20433": {
@@ -19117,6 +19094,17 @@
         ]
       ]
     },
+    "blade of saeldor (inactive)": {
+      "name": "blade of saeldor (inactive)",
+      "item_ids": [
+        23997
+      ],
+      "clog_dependencies": [
+        [
+          25859
+        ]
+      ]
+    },
     "bloodbark legs": {
       "name": "bloodbark legs",
       "item_ids": [
@@ -19199,13 +19187,13 @@
       ],
       "clog_dependencies": [
         [
-          23956
+          4207
         ],
         [
           23953
         ],
         [
-          4207
+          23956
         ]
       ],
       "clog_dependencies_drop_free": []
@@ -19217,13 +19205,13 @@
       ],
       "clog_dependencies": [
         [
-          23956
+          4207
         ],
         [
           23953
         ],
         [
-          4207
+          23956
         ]
       ],
       "clog_dependencies_drop_free": [],
@@ -19242,6 +19230,63 @@
         ]
       ]
     },
+    "crystal helm": {
+      "name": "crystal helm",
+      "item_ids": [
+        23971,
+        27705,
+        27717,
+        27729,
+        27741,
+        27753,
+        27765,
+        27777,
+        33031
+      ],
+      "clog_dependencies": [
+        [
+          23956
+        ]
+      ]
+    },
+    "crystal legs": {
+      "name": "crystal legs",
+      "item_ids": [
+        23979,
+        27701,
+        27713,
+        27725,
+        27737,
+        27749,
+        27761,
+        27773,
+        33027
+      ],
+      "clog_dependencies": [
+        [
+          23956
+        ]
+      ]
+    },
+    "crystal body": {
+      "name": "crystal body",
+      "item_ids": [
+        23975,
+        27697,
+        27709,
+        27721,
+        27733,
+        27745,
+        27757,
+        27769,
+        33023
+      ],
+      "clog_dependencies": [
+        [
+          23956
+        ]
+      ]
+    },
     "crystal seedling": {
       "name": "crystal seedling",
       "item_ids": [
@@ -19249,13 +19294,13 @@
       ],
       "clog_dependencies": [
         [
-          23956
+          4207
         ],
         [
           23953
         ],
         [
-          4207
+          23956
         ]
       ],
       "clog_dependencies_drop_free": []
@@ -19267,13 +19312,13 @@
       ],
       "clog_dependencies": [
         [
-          23956
+          4207
         ],
         [
           23953
         ],
         [
-          4207
+          23956
         ]
       ],
       "clog_dependencies_drop_free": []
@@ -19400,6 +19445,24 @@
         ]
       ]
     },
+    "blade of saeldor (c)": {
+      "name": "blade of saeldor (c)",
+      "item_ids": [
+        24551,
+        25870,
+        25872,
+        25874,
+        25876,
+        25878,
+        25880,
+        25882
+      ],
+      "clog_dependencies": [
+        [
+          25859
+        ]
+      ]
+    },
     "divine bastion potion(3)": {
       "name": "divine bastion potion(3)",
       "item_ids": [
@@ -19507,13 +19570,13 @@
           9007
         ],
         [
-          9011
-        ],
-        [
           9008
         ],
         [
           9010
+        ],
+        [
+          9011
         ]
       ]
     },
@@ -19776,6 +19839,25 @@
         ]
       ]
     },
+    "bow of faerdhinen (c)": {
+      "name": "bow of faerdhinen (c)",
+      "item_ids": [
+        25867,
+        25884,
+        25886,
+        25888,
+        25890,
+        25892,
+        25894,
+        25896,
+        33021
+      ],
+      "clog_dependencies": [
+        [
+          25859
+        ]
+      ]
+    },
     "tztok slayer helmet": {
       "name": "tztok slayer helmet",
       "item_ids": [
@@ -19922,11 +20004,11 @@
       ],
       "clog_dependencies": [
         [
-          11834,
+          11832,
           26378
         ],
         [
-          11832,
+          11834,
           26378
         ]
       ]
@@ -20097,13 +20179,13 @@
       ],
       "clog_dependencies": [
         [
+          11826
+        ],
+        [
           11828
         ],
         [
           11830
-        ],
-        [
-          11826
         ]
       ]
     },
@@ -20114,15 +20196,15 @@
       ],
       "clog_dependencies": [
         [
+          11826,
+          27226
+        ],
+        [
           11828,
           27226
         ],
         [
           11830,
-          27226
-        ],
-        [
-          11826,
           27226
         ]
       ]
@@ -20134,15 +20216,15 @@
       ],
       "clog_dependencies": [
         [
+          11826,
+          27229
+        ],
+        [
           11828,
           27229
         ],
         [
           11830,
-          27229
-        ],
-        [
-          11826,
           27229
         ]
       ]
@@ -20158,11 +20240,11 @@
           27232
         ],
         [
-          11830,
+          11828,
           27232
         ],
         [
-          11828,
+          11830,
           27232
         ]
       ]
@@ -20784,11 +20866,11 @@
       ],
       "clog_dependencies": [
         [
-          11834,
+          11832,
           26378
         ],
         [
-          11832,
+          11834,
           26378
         ]
       ]
@@ -23878,6 +23960,63 @@
         [
           21028,
           23953
+        ]
+      ]
+    },
+    "crystal helm (inactive)": {
+      "name": "crystal helm (inactive)",
+      "item_ids": [
+        23973,
+        27707,
+        27719,
+        27731,
+        27743,
+        27755,
+        27767,
+        27779,
+        33033
+      ],
+      "clog_dependencies": [
+        [
+          23956
+        ]
+      ]
+    },
+    "crystal legs (inactive)": {
+      "name": "crystal legs (inactive)",
+      "item_ids": [
+        23981,
+        27703,
+        27715,
+        27727,
+        27739,
+        27751,
+        27763,
+        27775,
+        33029
+      ],
+      "clog_dependencies": [
+        [
+          23956
+        ]
+      ]
+    },
+    "crystal body (inactive)": {
+      "name": "crystal body (inactive)",
+      "item_ids": [
+        23977,
+        27699,
+        27711,
+        27723,
+        27735,
+        27747,
+        27759,
+        27771,
+        33025
+      ],
+      "clog_dependencies": [
+        [
+          23956
         ]
       ]
     },

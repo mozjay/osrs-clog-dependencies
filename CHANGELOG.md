@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.7.0] - 2026-12-21
+
+### Collection Log Items
+~ Changed: Baby Mole (ID 12646) - craftable_from updated
+~ Changed: Gnomish firelighter (ID 20275) - craftable_from updated
+
+### Derived Items
++ Added: blade of saeldor (c)
++ Added: blade of saeldor (inactive)
++ Added: bow of faerdhinen (c)
++ Added: crystal body
++ Added: crystal body (inactive)
++ Added: crystal helm
++ Added: crystal helm (inactive)
++ Added: crystal legs
++ Added: crystal legs (inactive)
+
 ## [1.6.1] - 2026-12-21
 
 ### Collection Log Items
