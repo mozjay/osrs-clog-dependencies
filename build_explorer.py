@@ -114,6 +114,7 @@ def build_export_data(
     drop_free_resolver: DependencyResolver = None,
     drop_obtainable_names: Set[str] = None,
     shop_buyable_names: Set[str] = None,
+    page_ids: Dict[str, list] = None,
 ) -> dict:
     clog_id_to_name = {item_id: item.name.lower() for item_id, item in clog_items.items()}
     drop_obtainable_names = drop_obtainable_names or set()
@@ -194,7 +195,38 @@ def build_export_data(
 
         items[name] = entry
 
+    mark_restricted_via_shared_ids(items, page_ids or {})
     return items
+
+
+RESTRICTED_STATUSES = ("clog_item", "derived", "derived_drop_free")
+
+
+def mark_restricted_via_shared_ids(items: dict, page_ids: Dict[str, list]):
+    """
+    Some restricted items have no item ID under their own name because the
+    game shows them under another item's name. For example, every crystal
+    helm recolour is just "Crystal helm" in game, so the wiki's
+    "Crystal helm (amlodd)" has no entry in the name -> ID map. Their IDs ship
+    anyway, as variants of the entry they share a name with. Without this
+    pass they would show as pruned_no_id, which suggests they aren't
+    restricted when they are.
+    """
+    shipped_by_id: Dict[int, str] = {}
+    for name, entry in items.items():
+        if entry["status"] in RESTRICTED_STATUSES:
+            for item_id in entry["item_ids"] or []:
+                shipped_by_id.setdefault(item_id, name)
+
+    for name, entry in items.items():
+        if entry["status"] != "pruned_no_id":
+            continue
+        own_ids = page_ids.get(name, [])
+        shipped_under = sorted({shipped_by_id[i] for i in own_ids if i in shipped_by_id})
+        if shipped_under:
+            entry["status"] = "derived_shared_id"
+            entry["item_ids"] = sorted(own_ids)
+            entry["shipped_under"] = shipped_under
 
 
 HTML_TEMPLATE = """<!doctype html>
@@ -251,6 +283,7 @@ const STATUS_LABELS = {
   clog_item: "CLOG ITEM",
   derived: "RESTRICTED",
   derived_drop_free: "RESTRICTED (unless drops count)",
+  derived_shared_id: "RESTRICTED (IDs shipped under another item)",
   pruned_redundant: "PRUNED (redundant untradeable)",
   pruned_no_id: "PRUNED (no item ID)",
   not_restricted: "NOT RESTRICTED",
@@ -260,6 +293,7 @@ const STATUS_CLASS = {
   clog_item: "b-clog",
   derived: "b-derived",
   derived_drop_free: "b-derived",
+  derived_shared_id: "b-derived",
   pruned_redundant: "b-pruned",
   pruned_no_id: "b-pruned",
   not_restricted: "b-notrestricted",
@@ -269,6 +303,7 @@ const STATUS_COLORS = {
   clog_item: "#6a4fb3",
   derived: "#2a8f4d",
   derived_drop_free: "#5fa832",
+  derived_shared_id: "#2a8f4d",
   pruned_redundant: "#b3552a",
   pruned_no_id: "#b3552a",
   not_restricted: "#888888",
@@ -620,6 +655,11 @@ function showItem(name) {
     ids.textContent = "Item IDs: " + entry.item_ids.join(", ");
     panel.appendChild(ids);
   }
+  if (entry.shipped_under) {
+    const shared = document.createElement("p");
+    shared.textContent = "Shown in game as, and restricted via: " + entry.shipped_under.join(", ");
+    panel.appendChild(shared);
+  }
 
   const includeUpstream = document.getElementById("show-upstream").checked;
   const hasUpstream = includeUpstream && (REVERSE[name] || []).length > 0;
@@ -772,7 +812,7 @@ def main():
     export_data = build_export_data(
         resolver, clog_items, primary_ids, all_ids, tradeable_names, manual_recipes,
         drop_free_resolver=drop_free_resolver, drop_obtainable_names=drop_obtainable_names,
-        shop_buyable_names=shop_buyable_names
+        shop_buyable_names=shop_buyable_names, page_ids=page_ids
     )
     print(f"  {len(export_data)} items included")
 
