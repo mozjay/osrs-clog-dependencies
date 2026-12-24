@@ -1,3 +1,4 @@
 __pycache__
 output/explorer.html
 .venv/
+.pytest_cache/
