@@ -44,7 +44,7 @@ This is Onyx ascension bolts: Ascension shards (34669) with either an Onyx (6573
 Dependencies are managed with [`uv`](https://docs.astral.sh/uv/), which installs what it needs on the first run:
 
 ```bash
-# Generate output (uses cached data if less than 7 days old)
+# Generate the output and explorer page (uses cached data if less than 7 days old)
 uv run build-data
 
 # Force refresh cached data
@@ -82,13 +82,9 @@ For the detail, look at the git diff of `clog_restrictions.pretty.json`.
 
 ## Dependency Explorer
 
-`build_explorer.py` generates a self-contained `output/explorer.html` for browsing any item's full dependency chain as an interactive graph (not just the minimal set that ships in `clog_restrictions.json`):
+https://mozjay.github.io/osrs-clog-dependencies/ shows any item's full dependency chain as an interactive graph, not just the minimal set that ships in `clog_restrictions.json`.
 
-```bash
-uv run build-explorer
-```
-
-A hosted snapshot lives at `docs/index.html`, published via GitHub Pages: https://mozjay.github.io/osrs-clog-dependencies/. It's regenerated and committed manually on release (`uv run build-explorer --output docs/index.html`), not automatically - it tracks whatever's live in the plugin, not the latest wiki state.
+`uv run build-data` rebuilds the page, `docs/index.html`, from the same wiki data as the output, so the two always match. Commit them together. A run with a different `--output` leaves the page alone. GitHub Pages serves the copy on `main`.
 
 ## Exceptions
 
@@ -116,7 +112,7 @@ Only name what it's made from. The collection log items behind that are worked o
   - `items.py` - items, their versions, and matching them to clog items
   - `recipes.py` - recipes, exceptions, and working out what each item needs
   - `restrictions.py` - decides what is restricted and shapes the output
-  - `build_explorer.py` - dependency graph explorer
+  - `build_explorer.py` - builds the explorer page
   - `test_restrictions.py` - tests
 - `output/` - generated output files
 - `docs/` - the hosted explorer page

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-Builds clog_restrictions.json for the Clogman Mode RuneLite plugin.
+Builds clog_restrictions.json for the Clogman Mode RuneLite plugin, and the
+explorer page that shows the same data.
 
 An item is restricted only if every way to make it needs a collection log item.
 
 Usage:
-    uv run build-data                      # generate the data
+    uv run build-data                      # generate the data and page
     uv run build-data --refresh-cache      # with fresh wiki data
     uv run build-data --visualize "Item"   # explain one item
 """
@@ -17,12 +18,14 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+from build_explorer import write_page
 from recipes import FREE, load_exceptions
 from restrictions import Restrictions
 from wiki import WikiClient, WikiError
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT / "output" / "clog_restrictions.json"
+PAGE_FILE = ROOT / "docs" / "index.html"
 CHANGELOG_FILE = ROOT / "CHANGELOG.md"
 CHANGELOG_HEADER = "# Changelog\n\n"
 MAX_LISTED = 20  # changelog lists longer than this become a count
@@ -176,6 +179,8 @@ def main():
     write_output(output, args.output, old, args.set_version)
     lookalikes = "".join(f"{key}\n" for key in restrictions.unlinked_lookalikes())
     args.output.with_name("unlinked_lookalikes.txt").write_text(lookalikes, encoding="utf-8")
+    if args.output.resolve() == OUTPUT_FILE:
+        write_page(restrictions, PAGE_FILE)
 
 
 if __name__ == "__main__":
