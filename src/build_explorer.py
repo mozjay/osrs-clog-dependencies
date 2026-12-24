@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Set, Tuple
 
-from recipes import FREE, load_exceptions, recipe_routes
+from recipes import DROP, SHOP, load_exceptions, recipe_routes
 from restrictions import Restrictions
 from wiki import WikiClient
 
@@ -74,7 +74,8 @@ def status_of(key: str, restrictions: Restrictions) -> str:
         return "pruned_no_id"
     if restrictions.clog_variant_of(item) is None and restrictions.is_pointless(key):
         return "pruned_redundant"
-    return "derived_drop_free" if restrictions.routes_with_drops[key] == [FREE] else "derived"
+    sold_or_dropped = any(route <= {DROP, SHOP} for route in restrictions.all_routes[key])
+    return "derived_drop_or_shop" if sold_or_dropped else "derived"
 
 
 def build_export_data(restrictions: Restrictions) -> dict:
@@ -154,7 +155,7 @@ const DATA = __DATA_JSON__;
 const STATUS_LABELS = {
   clog_item: "CLOG ITEM",
   derived: "RESTRICTED",
-  derived_drop_free: "RESTRICTED (unless drops count)",
+  derived_drop_or_shop: "RESTRICTED (unless drops or shops count)",
   pruned_redundant: "PRUNED (redundant untradeable)",
   pruned_no_id: "PRUNED (no item ID)",
   not_restricted: "NOT RESTRICTED",
@@ -163,7 +164,7 @@ const STATUS_LABELS = {
 const STATUS_CLASS = {
   clog_item: "b-clog",
   derived: "b-derived",
-  derived_drop_free: "b-derived",
+  derived_drop_or_shop: "b-derived",
   pruned_redundant: "b-pruned",
   pruned_no_id: "b-pruned",
   not_restricted: "b-notrestricted",
@@ -172,7 +173,7 @@ const STATUS_CLASS = {
 const STATUS_COLORS = {
   clog_item: "#6a4fb3",
   derived: "#2a8f4d",
-  derived_drop_free: "#5fa832",
+  derived_drop_or_shop: "#5fa832",
   pruned_redundant: "#b3552a",
   pruned_no_id: "#b3552a",
   not_restricted: "#888888",

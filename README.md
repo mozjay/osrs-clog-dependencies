@@ -18,12 +18,26 @@ Items are matched by wiki page and version, never by display name alone. Every v
 
 ### Shops and drops
 
-Two more wiki tables feed the output, both as plain booleans - which shop or which monster is the wiki's job, not ours:
+Two more wiki tables feed the output. Which shop or which monster is the wiki's job, not ours:
 
-- **`storeline`** -> `shop_buyable` on clog items. Blanket: it also covers reward shops where buying **is** how you earn the log slot (Graceful, Void, Forestry). The plugin has a setting for it.
-- **`dropsline`** -> `drop_obtainable`, plus `clog_dependencies_drop_free` for what an item needs once drops count. The plugin has no recipe graph, so it can't derive that freeing Splitbark body also frees Bloodbark body - both answers have to ship.
+- **`storeline`** -> `shop_buyable` on clog items, and `shop` routes on derived items. Blanket: it also covers reward shops where buying **is** how you earn the log slot (Graceful, Void, Forestry).
+- **`dropsline`** -> `drop` routes on derived items.
 
 Clog items and their variants are never treated as drop-obtainable: getting one as a drop is the act that fills the log slot.
+
+### Routes
+
+Each derived item lists every way to get it, and the plugin's settings decide which ones count:
+
+```json
+"routes": [
+  {"needs": [6573, 34669]},
+  {"needs": [34669], "shop": true},
+  {"needs": [34669], "drop": true}
+]
+```
+
+This is Onyx ascension bolts: Ascension shards (34669) with either an Onyx (6573), or bolt tips from a shop or a drop. A route needs everything it lists, and one with no `needs` is free when its setting allows it. The drop or shop can be for the item itself or for something it's made from.
 
 ## Usage
 

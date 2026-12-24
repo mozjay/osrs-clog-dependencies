@@ -10,9 +10,13 @@ from items import Catalogue
 
 EXCEPTIONS_FILE = Path(__file__).parent.parent / "exceptions.toml"
 
-# One way to meet a requirement: a set of log item IDs, all of them needed
+# One way to get an item: a set of log item IDs, all of them needed
 Route = FrozenSet[int]
 FREE: Route = frozenset()
+
+# Used in a route like log item IDs, for a drop or a shop along the way
+DROP = -1
+SHOP = -2
 
 # item key -> recipes, each a list of material keys. A material that isn't an
 # item (coins from a minigame, a facility) keeps its wiki name with a "?" prefix.

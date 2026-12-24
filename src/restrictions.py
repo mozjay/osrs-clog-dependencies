@@ -6,7 +6,7 @@ from typing import Dict, Iterable, List, Optional, Set
 
 from items import Catalogue, ClogItem, Item
 from recipes import (
-    FREE, Recipes, Route, build_recipes, link_versions, minimal, recipe_names, recipe_routes, solve,
+    DROP, FREE, SHOP, Recipes, Route, build_recipes, link_versions, minimal, recipe_names, recipe_routes, solve,
 )
 from wiki import WikiClient
 
@@ -15,8 +15,8 @@ class Restrictions:
     """
     Which items need which log items, built from one set of wiki data.
 
-    routes            - what each item needs
-    routes_with_drops - the same, if items that drop directly count as free
+    routes     - the log items each item needs
+    all_routes - the same, plus the routes that use a drop or a shop
     """
 
     def __init__(self, clog: Dict[int, ClogItem], catalogue: Catalogue, recipes: Recipes,
@@ -31,14 +31,8 @@ class Restrictions:
         self.routes = solve(recipes, self.clog_ids)
         self.gated = {k for k, r in self.routes.items() if r != [FREE] and k not in self.clog_ids}
 
-        # Another version of a log item doesn't count as a drop: getting one is
-        # what fills the log slot
-        clog_pages = {c.item.page for c in clog.values() if c.item}
         self.dropped = self._keys(dropped) - self._keys(ignored_drops)
-        free_drops = {
-            k for k in self.dropped & self.gated if catalogue.items[k].page not in clog_pages
-        }
-        self.routes_with_drops = solve({**recipes, **{k: [[]] for k in free_drops}}, self.clog_ids)
+        self.all_routes = self._solve_with_drops_and_shops()
 
     @classmethod
     def from_wiki(cls, client: WikiClient, exceptions: dict) -> "Restrictions":
@@ -55,6 +49,21 @@ class Restrictions:
             dropped=[r["item_name"] for r in client.table("drop_rows") if r.get("item_name")],
             ignored_drops=exceptions["recipes"],
         )
+
+    def _solve_with_drops_and_shops(self) -> Dict[str, List[Route]]:
+        """
+        Solve again with a drop or a shop as one more recipe for the restricted
+        items that have one. Other versions of a log item are left out: getting
+        one as a drop is what fills the log slot, and clog_output marks the log
+        items that shops sell.
+        """
+        clog_pages = {c.item.page for c in self.clog.values() if c.item}
+        recipes = dict(self.recipes)
+        for source, keys in (("*drop", self.dropped), ("*shop", self.sold)):
+            for key in keys & self.gated:
+                if self.catalogue.items[key].page not in clog_pages:
+                    recipes[key] = [*recipes[key], [source]]
+        return solve(recipes, {**self.clog_ids, "*drop": DROP, "*shop": SHOP})
 
     def _keys(self, names: Iterable[str]) -> Set[str]:
         return {item.key for item in map(self.catalogue.find, set(names)) if item}
@@ -143,8 +152,7 @@ class Restrictions:
         for key in sorted(self.gated):
             item = self.catalogue.items.get(key)
             if item and self.clog_variant_of(item) is None and not self.is_pointless(key):
-                requirement = tuple(self.routes[key]), tuple(self.routes_with_drops[key])
-                groups[(item.name.lower(), requirement)].append(item)
+                groups[(item.name.lower(), tuple(self.all_routes[key]))].append(item)
 
         output: Dict[str, dict] = {}
         taken = {c.name.lower() for c in self.clog.values()}
@@ -154,19 +162,15 @@ class Restrictions:
             (name, _), items = group
             return name, all(i.page != name for i in items), not any(i.is_default for i in items), items[0].key
 
-        for (name, (routes, with_drops)), items in sorted(groups.items(), key=plainest_first):
+        for (name, routes), items in sorted(groups.items(), key=plainest_first):
             label = self._label(name, items, taken)
             taken.add(label)
-            entry = {
+            output[label] = {
                 "name": label,
                 "item_ids": sorted({i for item in items for i in item.ids}),
-                "clog_dependencies": _as_lists(routes),
+                # The ones that always count come first
+                "routes": [_route_output(r) for r in sorted(routes, key=lambda r: DROP in r or SHOP in r)],
             }
-            if with_drops != routes:
-                entry["clog_dependencies_drop_free"] = [] if with_drops == (FREE,) else _as_lists(with_drops)
-            if any(item.key in self.dropped for item in items):
-                entry["drop_obtainable"] = True
-            output[label] = entry
         return dict(sorted(output.items()))
 
     def _label(self, name: str, items: List[Item], taken: Set[str]) -> str:
@@ -212,3 +216,15 @@ class Restrictions:
 
 def _as_lists(routes: Iterable[Route]) -> List[List[int]]:
     return [sorted(route) for route in routes]
+
+
+def _route_output(route: Route) -> dict:
+    output = {}
+    needs = sorted(route - {DROP, SHOP})
+    if needs:
+        output["needs"] = needs
+    if DROP in route:
+        output["drop"] = True
+    if SHOP in route:
+        output["shop"] = True
+    return output

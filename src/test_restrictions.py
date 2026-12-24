@@ -20,7 +20,7 @@ def item(item_id, page, version="", tradeable=True, name=None):
 
 
 class FakeWiki:
-    def __init__(self, items, clog, recipes, dropped):
+    def __init__(self, items, clog, recipes, dropped, sold):
         self.clog = [{"id": i, "name": name} for i, name in clog.items()]
         self.tables = {
             "items": items,
@@ -28,7 +28,7 @@ class FakeWiki:
                 {"production_json": json.dumps({"output": {"name": output}, "materials": [{"name": m} for m in materials]})}
                 for output, *materials in recipes
             ],
-            "shop_rows": [],
+            "shop_rows": [{"sold_item": name, "sold_by": "Shop"} for name in sold],
             "drop_rows": [{"item_name": name} for name in dropped],
         }
 
@@ -42,13 +42,21 @@ class FakeWiki:
         return {}
 
 
-def build(items, clog, recipes=(), dropped=()):
+def build(items, clog, recipes=(), dropped=(), sold=()):
     """Each recipe is (output, material, material...)."""
-    return Restrictions.from_wiki(FakeWiki(items, clog, recipes, dropped), {"recipes": {}, "extra_materials": {}})
+    return Restrictions.from_wiki(FakeWiki(items, clog, recipes, dropped, sold), {"recipes": {}, "extra_materials": {}})
 
 
 def needs(restrictions):
-    return {name: entry["clog_dependencies"] for name, entry in restrictions.derived_output().items()}
+    """What each restricted item needs, not counting drops and shops."""
+    return {
+        name: [route["needs"] for route in entry["routes"] if "drop" not in route and "shop" not in route]
+        for name, entry in restrictions.derived_output().items()
+    }
+
+
+def routes(restrictions, name):
+    return restrictions.derived_output()[name]["routes"]
 
 
 def test_every_dose_is_restricted_when_only_one_has_a_recipe():
@@ -90,12 +98,23 @@ def test_untradeable_items_are_only_restricted_if_part_of_them_can_be_bought():
     assert needs(r) == {"axe": [[3]], "gilded axe": [[3]]}
 
 
-def test_drops_only_change_the_drop_requirements():
-    r = build([item(1, "Cloth"), item(2, "Body")], clog={1: "Cloth"}, recipes=[("Body", "Cloth")], dropped=["Body"])
-    assert r.derived_output()["body"] == {
-        "name": "body", "item_ids": [2], "drop_obtainable": True,
-        "clog_dependencies": [[1]], "clog_dependencies_drop_free": [],
-    }
+def test_drops_and_shops_are_extra_routes():
+    r = build([item(1, "Onyx"), item(2, "Bolt tips")], clog={1: "Onyx"}, recipes=[("Bolt tips", "Onyx")],
+              dropped=["Bolt tips"], sold=["Bolt tips"])
+    assert routes(r, "bolt tips") == [{"needs": [1]}, {"shop": True}, {"drop": True}]
+
+
+def test_a_sold_material_still_leaves_the_other_requirements():
+    r = build([item(1, "Onyx"), item(2, "Shards"), item(3, "Bolt tips"), item(4, "Bolts")],
+              clog={1: "Onyx", 2: "Shards"}, recipes=[("Bolt tips", "Onyx"), ("Bolts", "Bolt tips", "Shards")],
+              sold=["Bolt tips"])
+    assert routes(r, "bolts") == [{"needs": [1, 2]}, {"needs": [2], "shop": True}]
+
+
+def test_a_dropped_version_of_a_log_item_is_not_a_route():
+    r = build([item(1, "Sceptre", "(full)"), item(2, "Sceptre", "(empty)")], clog={1: "Sceptre(full)"},
+              dropped=["Sceptre(empty)"])
+    assert routes(r, "sceptre(empty)") == [{"needs": [1]}]
 
 
 def test_a_wiki_error_part_way_through_stops_the_run(tmp_path, monkeypatch):
