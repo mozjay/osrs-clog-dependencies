@@ -1,5 +1,208 @@
 # Changelog
 
+## [1.8.0] - 2026-12-24
+
+### Collection Log Items
+~ Changed: Decorative sword (ID 4068) - shop_buyable updated
+~ Changed: Decorative armour (ID 4069) - shop_buyable updated
+~ Changed: Decorative armour (ID 4070) - shop_buyable updated
+~ Changed: Decorative helm (ID 4071) - shop_buyable updated
+~ Changed: Decorative shield (ID 4072) - shop_buyable updated
+~ Changed: Decorative sword (ID 4503) - shop_buyable updated
+~ Changed: Decorative armour (ID 4504) - shop_buyable updated
+~ Changed: Decorative armour (ID 4505) - shop_buyable updated
+~ Changed: Decorative helm (ID 4506) - shop_buyable updated
+~ Changed: Decorative shield (ID 4507) - shop_buyable updated
+~ Changed: Decorative sword (ID 4508) - shop_buyable updated
+~ Changed: Decorative armour (ID 4509) - shop_buyable updated
+~ Changed: Decorative armour (ID 4510) - shop_buyable updated
+~ Changed: Decorative helm (ID 4511) - shop_buyable updated
+~ Changed: Decorative shield (ID 4512) - shop_buyable updated
+~ Changed: Castlewars hood (ID 4513) - shop_buyable updated
+~ Changed: Castlewars cloak (ID 4514) - shop_buyable updated
+~ Changed: Castlewars hood (ID 4515) - shop_buyable updated
+~ Changed: Castlewars cloak (ID 4516) - shop_buyable updated
+~ Changed: Karil's leatherskirt (ID 4738) - all_ids updated
+~ Changed: Rum (ID 8940) - all_ids updated
+~ Changed: Rum (ID 8941) - all_ids updated
+~ Changed: Saradomin cloak (ID 10446) - all_ids updated
+~ Changed: Zamorak cloak (ID 10450) - all_ids updated
+~ Changed: Purple sweets (ID 10476) - all_ids updated
+~ Changed: Fighter torso (ID 10551) - all_ids updated
+~ Changed: Dark bow (ID 11235) - all_ids updated
+~ Changed: Void seal(8) (ID 11666) - shop_buyable updated
+~ Changed: Bandos chestplate (ID 11832) - all_ids updated
+~ Changed: Dragon boots (ID 11840) - all_ids updated
+~ Changed: Graceful hood (ID 11850) - all_ids updated
+~ Changed: Graceful cape (ID 11852) - all_ids updated
+~ Changed: Graceful top (ID 11854) - all_ids updated
+~ Changed: Graceful legs (ID 11856) - all_ids updated
+~ Changed: Graceful gloves (ID 11858) - all_ids updated
+~ Changed: Graceful boots (ID 11860) - all_ids updated
+~ Changed: Decorative armour (ID 11893) - shop_buyable updated
+~ Changed: Decorative armour (ID 11894) - shop_buyable updated
+~ Changed: Decorative armour (ID 11895) - shop_buyable updated
+~ Changed: Decorative armour (ID 11896) - shop_buyable updated
+~ Changed: Decorative armour (ID 11897) - shop_buyable updated
+~ Changed: Decorative armour (ID 11898) - shop_buyable updated
+~ Changed: Decorative armour (ID 11899) - shop_buyable updated
+~ Changed: Decorative armour (ID 11900) - shop_buyable updated
+~ Changed: Decorative armour (ID 11901) - shop_buyable updated
+~ Changed: Prospector helmet (ID 12013) - shop_buyable updated
+~ Changed: Prospector jacket (ID 12014) - shop_buyable updated
+~ Changed: Prospector legs (ID 12015) - shop_buyable updated
+~ Changed: Prospector boots (ID 12016) - shop_buyable updated
+~ Changed: Zombie head (ID 19912) - all_ids, shop_buyable updated
+~ Changed: Graceful hood (ID 21061) - all_ids updated
+~ Changed: Graceful cape (ID 21064) - all_ids updated
+~ Changed: Graceful top (ID 21067) - all_ids updated
+~ Changed: Graceful legs (ID 21070) - all_ids updated
+~ Changed: Graceful gloves (ID 21073) - all_ids updated
+~ Changed: Graceful boots (ID 21076) - all_ids updated
+~ Changed: Supply crate (ID 24884) - all_ids, shop_buyable updated
+~ Changed: Decorative boots (ID 25163) - shop_buyable updated
+~ Changed: Decorative full helm (ID 25165) - shop_buyable updated
+~ Changed: Decorative boots (ID 25167) - shop_buyable updated
+~ Changed: Decorative full helm (ID 25169) - shop_buyable updated
+~ Changed: Decorative boots (ID 25171) - shop_buyable updated
+~ Changed: Decorative full helm (ID 25174) - shop_buyable updated
+~ Changed: Spirit angler headband (ID 25592) - all_ids updated
+~ Changed: Lost bag (ID 26912) - all_ids updated
+~ Changed: Ore pack (ID 27019) - all_ids, shop_buyable updated
+~ Changed: Graceful hood (ID 30045) - all_ids, shop_buyable updated
+~ Changed: Graceful cape (ID 30048) - all_ids, shop_buyable updated
+~ Changed: Graceful top (ID 30051) - all_ids, shop_buyable updated
+~ Changed: Graceful legs (ID 30054) - all_ids, shop_buyable updated
+~ Changed: Graceful gloves (ID 30057) - all_ids, shop_buyable updated
+~ Changed: Graceful boots (ID 30060) - all_ids, shop_buyable updated
+~ Changed: Demon tear (ID 31111) - craftable_from updated
+
+### Derived Items
++ Added: amulet of glory (t)
++ Added: amulet of glory (t1)
++ Added: amulet of glory (t2)
++ Added: amulet of glory (t3)
++ Added: amulet of glory (t5)
++ Added: amulet of glory (t6)
++ Added: amulet of the damned
++ Added: ancient brew(1)
++ Added: ancient brew(2)
++ Added: ancient brew(4)
++ Added: ancient mix(1)
++ Added: ancient mix(2)
++ Added: anti-venom+(1)
++ Added: anti-venom+(2)
++ Added: anti-venom+(3)
++ Added: barrel of demonic tallow
++ Added: bastion potion(1)
++ Added: bastion potion(2)
++ Added: bastion potion(4)
++ Added: battlemage potion(1)
++ Added: battlemage potion(2)
++ Added: battlemage potion(4)
++ Added: black mask (1)
++ Added: black mask (1) (i)
++ Added: black mask (10) (i)
++ Added: black mask (2)
++ Added: black mask (2) (i)
++ Added: black mask (3)
++ Added: black mask (3) (i)
++ Added: black mask (4)
++ Added: black mask (4) (i)
++ Added: black mask (5)
++ Added: black mask (5) (i)
++ Added: black mask (6)
++ Added: black mask (6) (i)
++ Added: black mask (7)
++ Added: black mask (7) (i)
++ Added: black mask (8)
++ Added: black mask (8) (i)
++ Added: black mask (9)
++ Added: black mask (9) (i)
++ Added: blessed dizana's quiver (l) (broken)
++ Added: blessed dizana's quiver (l) (mangled)
++ Added: boat bottle (full)
++ Added: celestial signet (uncharged)
++ Added: dark bow (blue)
++ Added: dark bow (green)
++ Added: dark bow (white)
++ Added: dark bow (yellow)
++ Added: divine bastion potion(1)
++ Added: divine bastion potion(2)
++ Added: divine bastion potion(4)
++ Added: divine battlemage potion(1)
++ Added: divine battlemage potion(2)
++ Added: divine battlemage potion(4)
++ Added: dizana's max cape (l) (broken)
++ Added: dizana's max cape (l) (mangled)
++ Added: dragon defender (l)(t)
++ Added: echo venator bow (uncharged)
++ Added: facility bottle (full)
++ Added: giant egg sac
++ Added: granite maul (ornate handle) (clamp)
++ Added: holy sanguinesti staff (uncharged)
++ Added: holy scythe of vitur (uncharged)
++ Added: infernal axe (uncharged)
++ Added: infernal harpoon (uncharged)
++ Added: infernal pickaxe (uncharged)
++ Added: malformed infernal blend
++ Added: open black coffin
++ Added: open bronze coffin
++ Added: open forestry basket
++ Added: open gold coffin
++ Added: open silver coffin
++ Added: open steel coffin
++ Added: ring of suffering (r)
++ Added: ring of suffering (ri)
++ Added: rune defender (l)(t)
++ Added: sanguine scythe of vitur (uncharged)
++ Added: sara's blessed sword (full)
++ Added: strange old lockpick
++ Added: trident of the seas
++ Added: trident of the seas (e)
++ Added: trident of the seas (e) (o)
++ Added: trident of the seas (full) (o)
++ Added: trident of the seas (o)
++ Added: trident of the swamp
++ Added: trident of the swamp (e)
++ Added: trident of the swamp (e) (o)
++ Added: trident of the swamp (o)
++ Added: uncharged toxic trident (e) (o)
++ Added: uncharged toxic trident (o)
++ Added: uncharged trident (e) (o)
++ Added: uncharged trident (o)
+- Removed: fighter torso (broken)
+- Removed: fighter torso (l)
+- Removed: fighter torso (l) (broken)
+- Removed: fighter torso (l)(or)
+- Removed: fighter torso (or)
+- Removed: granite maul (ornate handle, clamp)
+~ Changed: abyssal tentacle - item_ids updated
+~ Changed: armadyl godsword - item_ids updated
+~ Changed: bandos godsword - item_ids updated
+~ Changed: crystal axe - item_ids updated
+~ Changed: crystal harpoon - item_ids updated
+~ Changed: crystal pickaxe - item_ids updated
+~ Changed: dinh's blazing bulwark - item_ids updated
+~ Changed: dragon pickaxe (or) - item_ids updated
+~ Changed: extended anti-venom+(1) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: extended anti-venom+(2) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: extended anti-venom+(3) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: forgotten brew(1) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: forgotten brew(2) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: forgotten brew(4) - clog_dependencies, clog_dependencies_drop_free updated
+~ Changed: malediction ward - item_ids updated
+~ Changed: malediction ward (or) - clog_dependencies updated
+~ Changed: mystic steam staff - item_ids updated
+~ Changed: mystic steam staff (or) - clog_dependencies updated
+~ Changed: odium ward - item_ids updated
+~ Changed: odium ward (or) - clog_dependencies updated
+~ Changed: runescroll of bloodbark - drop_obtainable updated
+~ Changed: runescroll of swampbark - drop_obtainable updated
+~ Changed: scythe of vitur - item_ids updated
+~ Changed: torva full helm - item_ids updated
+~ Changed: venator bow - item_ids updated
+
 ## [1.7.0] - 2026-12-21
 
 ### Collection Log Items

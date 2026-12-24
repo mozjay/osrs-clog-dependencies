@@ -6,3 +6,9 @@ dependencies = [
     "requests>=2.28.0",
     "pyvis>=0.3.2",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

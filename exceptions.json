@@ -1,0 +1,66 @@
+{
+  "recipes": [
+    {
+      "output": "Runescroll of bloodbark",
+      "materials": ["Bloody notes"],
+      "reason": "Shade Catacombs chests give Bloody notes, a log item, until they have been read. Only then do they give the scroll."
+    },
+    {
+      "output": "Runescroll of swampbark",
+      "materials": ["Tree wizards' journal"],
+      "reason": "Shade Catacombs chests give Tree wizards' journal, a log item, until it has been read. Only then do they give the scroll."
+    },
+    {
+      "output": "Malformed infernal blend",
+      "materials": ["Oathplate shards"],
+      "reason": "Made by failing to smith Infernal blend, and turns back into it. The wiki has no recipe for it, so it would look like a free way to make the whole Infernal plate chain."
+    },
+    {
+      "output": "Amulet of rancour (s)",
+      "materials": ["Amulet of rancour"],
+      "reason": "A cosmetic form of the amulet with its own page and no recipe."
+    },
+    {
+      "output": "Infernal axe (or) (Trailblazer Reloaded)",
+      "materials": ["Infernal axe (or)"],
+      "reason": "Swapped with the tool's Change-Style option, which the wiki doesn't record as a recipe."
+    },
+    {
+      "output": "Infernal harpoon (or) (Trailblazer Reloaded)",
+      "materials": ["Infernal harpoon (or)"],
+      "reason": "Swapped with the tool's Change-Style option, which the wiki doesn't record as a recipe."
+    },
+    {
+      "output": "Infernal pickaxe (or) (Trailblazer Reloaded)",
+      "materials": ["Infernal pickaxe (or)"],
+      "reason": "Swapped with the tool's Change-Style option, which the wiki doesn't record as a recipe."
+    }
+  ],
+  "extra_materials": [
+    {
+      "material": "Runescroll of bloodbark",
+      "outputs": ["Bloodbark helm", "Bloodbark body", "Bloodbark legs", "Bloodbark gauntlets", "Bloodbark boots"],
+      "reason": "Making the armour needs the scroll to have been read, but the wiki's recipes only list the splitbark piece and runes."
+    },
+    {
+      "material": "Runescroll of swampbark",
+      "outputs": ["Swampbark helm", "Swampbark body", "Swampbark legs", "Swampbark gauntlets", "Swampbark boots"],
+      "reason": "Making the armour needs the scroll to have been read, but the wiki's recipes only list the splitbark piece and runes."
+    }
+  ],
+  "ignored_drops": [
+    {
+      "items": ["Runescroll of bloodbark", "Runescroll of swampbark"],
+      "reason": "Both only drop once a log item has been obtained and read."
+    }
+  ],
+  "sold": [
+    {
+      "items": [
+        "Graceful hood (Agility Arena)", "Graceful cape (Agility Arena)", "Graceful top (Agility Arena)",
+        "Graceful legs (Agility Arena)", "Graceful gloves (Agility Arena)", "Graceful boots (Agility Arena)"
+      ],
+      "reason": "The wiki lists the Agility Arena shop as selling one 'Graceful outfit' rather than its pieces."
+    }
+  ]
+}
