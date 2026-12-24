@@ -8,7 +8,7 @@ from typing import Dict, FrozenSet, Iterable, List, Set
 
 from items import Catalogue
 
-EXCEPTIONS_FILE = Path(__file__).parent / "exceptions.toml"
+EXCEPTIONS_FILE = Path(__file__).parent.parent / "exceptions.toml"
 
 # One way to meet a requirement: a set of log item IDs, all of them needed
 Route = FrozenSet[int]

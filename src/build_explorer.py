@@ -8,8 +8,8 @@ restricted.
 Uses the wiki data cached by clog_dependency_builder.py if it is fresh.
 
 Usage:
-    uv run python3 build_explorer.py
-    uv run python3 build_explorer.py --output docs/index.html
+    uv run build-explorer
+    uv run build-explorer --output docs/index.html
 """
 import argparse
 import json
@@ -638,7 +638,7 @@ def render_html(export_data: dict, vis_js: str, vis_css: str) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="Build the dependency explorer page")
-    parser.add_argument("--output", type=Path, default=Path("output/explorer.html"))
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent.parent / "output" / "explorer.html")
     args = parser.parse_args()
 
     export_data = build_export_data(Restrictions.from_wiki(WikiClient(), load_exceptions()))

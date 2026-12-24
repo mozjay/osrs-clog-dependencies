@@ -7,5 +7,13 @@ dependencies = [
     "pyvis>=0.3.2",
 ]
 
+[project.scripts]
+build-data = "clog_dependency_builder:main"
+build-explorer = "build_explorer:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [dependency-groups]
 dev = ["pytest>=8"]

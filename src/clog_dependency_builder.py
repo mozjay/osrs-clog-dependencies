@@ -5,9 +5,9 @@ Builds clog_restrictions.json for the Clogman Mode RuneLite plugin.
 An item is restricted only if every way to make it needs a collection log item.
 
 Usage:
-    uv run python3 clog_dependency_builder.py                      # generate the data
-    uv run python3 clog_dependency_builder.py --refresh-cache      # with fresh wiki data
-    uv run python3 clog_dependency_builder.py --visualize "Item"   # explain one item
+    uv run build-data                      # generate the data
+    uv run build-data --refresh-cache      # with fresh wiki data
+    uv run build-data --visualize "Item"   # explain one item
 """
 
 import argparse
@@ -21,8 +21,9 @@ from recipes import FREE, load_exceptions
 from restrictions import Restrictions
 from wiki import WikiClient, WikiError
 
-OUTPUT_FILE = Path(__file__).resolve().parent / "output" / "clog_restrictions.json"
-CHANGELOG_FILE = Path(__file__).parent / "CHANGELOG.md"
+ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_FILE = ROOT / "output" / "clog_restrictions.json"
+CHANGELOG_FILE = ROOT / "CHANGELOG.md"
 CHANGELOG_HEADER = "# Changelog\n\n"
 MAX_LISTED = 20  # changelog lists longer than this become a count
 
