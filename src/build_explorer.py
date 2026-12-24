@@ -1,37 +1,24 @@
 #!/usr/bin/env python3
 """
-Local dependency-chain explorer.
+Builds a self-contained page for browsing the full dependency tree behind any
+item related to the collection log, not just what ships in
+output/clog_restrictions.json. Useful for checking why an item is or isn't
+restricted.
 
-Generates a self-contained output/explorer.html (data embedded inline, no
-server/database needed) for browsing the FULL recipe/dependency tree behind
-any clog-relevant item - not just the minimal set that ships in
-output/clog_restrictions.json. For QA ("why was this item pruned?") and
-general exploration. Rebuilds the resolver from the existing cache/ data
-(no network calls) - run clog_dependency_builder.py first if the cache is
-stale or missing.
-
-Never touches output/clog_restrictions.json or its pretty twin.
+Uses the wiki data cached by clog_dependency_builder.py if it is fresh.
 
 Usage:
-    uv run python3 build_explorer.py
-    uv run python3 build_explorer.py --output output/explorer.html
+    uv run build-explorer
+    uv run build-explorer --output docs/index.html
 """
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, Set, Tuple
+from typing import Set, Tuple
 
-from clog_dependency_builder import (
-    CacheManager,
-    OSRSWikiClient,
-    DependencyResolver,
-    load_manual_recipes,
-    is_redundant_untradeable_restriction,
-    find_clog_crafting_recipes,
-    load_manual_recipe_additions,
-    build_drop_obtainable_names,
-    build_shop_buyable_names,
-)
+from recipes import FREE, load_exceptions, recipe_routes
+from restrictions import Restrictions
+from wiki import WikiClient
 
 
 def load_vis_assets() -> Tuple[str, str]:
@@ -61,172 +48,57 @@ def load_vis_assets() -> Tuple[str, str]:
     return js_text, css_text
 
 
-def compute_item_ids(name: str, primary_ids: Dict[str, int], all_ids: Dict[str, list]) -> list:
-    """Same item_ids resolution generate_output_json() uses for auto-detected items."""
-    primary_id = primary_ids.get(name)
-    item_ids = list(all_ids.get(name, []))
-    if primary_id and primary_id not in item_ids:
-        item_ids = [primary_id] + item_ids
-    if not item_ids and primary_id:
-        item_ids = [primary_id]
-    return item_ids
-
-
-def build_reachable_items(resolver: DependencyResolver, manual_recipes: Dict[str, dict]) -> Set[str]:
+def reachable_items(restrictions: Restrictions) -> Set[str]:
     """
-    BFS over resolver.recipes_by_item, seeded with every clog item and every
-    clog-derived item (same predicate generate_output_json uses), expanding
-    through every recipe's materials until reaching base items. This scopes
-    the export to clog-relevant items instead of all ~3931 wiki craftables,
-    most of which (food, ordinary gear, etc.) have nothing to do with the
-    collection log.
+    Every log item and item that needs one, plus everything used to make them.
+    Most wiki recipes (food, ordinary gear) have nothing to do with the log.
     """
-    seeds = set(resolver.clog_names.keys())
-    seeds.update(name.lower() for name in manual_recipes.keys())
-    for name in resolver.recipes_by_item.keys():
-        if name in resolver.clog_names:
-            continue
-        if resolver.find_all_minimum_clog_dependency_sets(name):
-            seeds.add(name)
-
-    visited: Set[str] = set()
-    queue = list(seeds)
+    found = set(restrictions.clog_ids) | restrictions.gated
+    queue = list(found)
     while queue:
-        name = queue.pop()
-        if name in visited:
-            continue
-        visited.add(name)
-        for recipe_materials in resolver.recipes_by_item.get(name, []):
-            for material in recipe_materials:
-                material_lower = material.lower()
-                if material_lower not in visited:
-                    queue.append(material_lower)
-    return visited
+        for recipe in restrictions.recipes.get(queue.pop(), []):
+            for material in recipe:
+                if material not in found:
+                    found.add(material)
+                    queue.append(material)
+    return found
 
 
-def build_export_data(
-    resolver: DependencyResolver,
-    clog_items,
-    primary_ids: Dict[str, int],
-    all_ids: Dict[str, list],
-    tradeable_names: Set[str],
-    manual_recipes: Dict[str, dict],
-    drop_free_resolver: DependencyResolver = None,
-    drop_obtainable_names: Set[str] = None,
-    shop_buyable_names: Set[str] = None,
-    page_ids: Dict[str, list] = None,
-) -> dict:
-    clog_id_to_name = {item_id: item.name.lower() for item_id, item in clog_items.items()}
-    drop_obtainable_names = drop_obtainable_names or set()
-    shop_buyable_names = shop_buyable_names or set()
-    reachable = build_reachable_items(resolver, manual_recipes)
+def status_of(key: str, restrictions: Restrictions) -> str:
+    if key in restrictions.clog_ids:
+        return "clog_item"
+    if key not in restrictions.gated:
+        return "not_restricted" if restrictions.recipes.get(key) else "base_material"
+    item = restrictions.catalogue.items.get(key)
+    if item is None:
+        return "pruned_no_id"
+    if restrictions.clog_variant_of(item) is None and restrictions.is_pointless(key):
+        return "pruned_redundant"
+    return "derived_drop_free" if restrictions.routes_with_drops[key] == [FREE] else "derived"
 
-    items = {}
-    for name in reachable:
-        entry = {
-            "recipes": resolver.recipes_by_item.get(name, []),
-            "is_clog": False,
-            "clog_id": None,
-            "tabs": None,
-            "is_tradeable": name in tradeable_names,
-            "min_deps": [],
-            "item_ids": None,
-            "status": "base_material",
-            "best_recipe_idx": None,
-            "craftable_from": None,
-            "drop_obtainable": name in drop_obtainable_names,
-            "shop_buyable": name in shop_buyable_names,
+
+def build_export_data(restrictions: Restrictions) -> dict:
+    export = {}
+    for key in sorted(reachable_items(restrictions)):
+        item = restrictions.catalogue.items.get(key)
+        clog = restrictions.clog.get(restrictions.clog_ids.get(key))
+        recipes = restrictions.recipes.get(key, [])
+        cheapest = restrictions.routes[key][0]
+        export[key.lstrip("?")] = {
+            "recipes": [[material.lstrip("?") for material in recipe] for recipe in recipes],
+            "is_clog": clog is not None,
+            "clog_id": clog.id if clog else None,
+            "tabs": clog.tabs if clog else None,
+            "is_tradeable": item is not None and item.tradeable,
+            "min_deps": sorted(cheapest),
+            "item_ids": item.ids if item else None,
+            "status": status_of(key, restrictions),
+            "best_recipe_idx": None if clog else next(
+                (i for i, r in enumerate(recipes) if cheapest in recipe_routes(r, restrictions.routes)), None
+            ),
+            "craftable_from": [sorted(r) for r in restrictions.craftable_from(clog)] if clog else None,
         }
-
-        if name in resolver.clog_names:
-            clog_id = resolver.clog_names[name]
-            entry["is_clog"] = True
-            entry["clog_id"] = clog_id
-            entry["tabs"] = clog_items[clog_id].clog_tabs
-            entry["min_deps"] = [clog_id]
-            entry["item_ids"] = sorted(set([clog_id] + all_ids.get(name, [])))
-            entry["status"] = "clog_item"
-            # "Effective unlocking" - the same craftable_from the plugin's
-            # isEffectivelyUnlocked() recurses through at runtime, so this
-            # clog item can also be unlocked via crafting from these OTHER
-            # clog items (OR-of-AND clog id sets), not just by obtaining it
-            # directly. Reuses the exact function generate_output_json calls
-            # for the real clog_restrictions.json, to avoid diverging.
-            entry["craftable_from"] = find_clog_crafting_recipes(name, resolver)
-        elif name in manual_recipes:
-            recipe = manual_recipes[name]
-            dep_sets = recipe["clog_dependencies"]
-            entry["min_deps"] = sorted(dep_sets[0]) if dep_sets else []
-            entry["manual_override_deps"] = dep_sets
-            entry["item_ids"] = recipe.get("item_ids")
-            if is_redundant_untradeable_restriction(name, dep_sets, tradeable_names, clog_id_to_name, resolver):
-                entry["status"] = "pruned_redundant"
-            else:
-                entry["status"] = "derived"
-        else:
-            entry["best_recipe_idx"] = resolver.get_best_recipe_index(name)
-            all_dep_sets = resolver.find_all_minimum_clog_dependency_sets(name)
-            if all_dep_sets:
-                entry["min_deps"] = sorted(min(all_dep_sets, key=len))
-                if is_redundant_untradeable_restriction(name, all_dep_sets, tradeable_names, clog_id_to_name, resolver):
-                    entry["status"] = "pruned_redundant"
-                else:
-                    item_ids = compute_item_ids(name, primary_ids, all_ids)
-                    if item_ids:
-                        entry["item_ids"] = item_ids
-                        # Mirrors clog_dependencies_drop_free in the shipped
-                        # data: restricted today, but unrestricted once items
-                        # with their own drop source count as obtainable.
-                        drop_free = (
-                            drop_free_resolver.find_all_minimum_clog_dependency_sets(name)
-                            if drop_free_resolver is not None else all_dep_sets
-                        )
-                        if not drop_free:
-                            entry["status"] = "derived_drop_free"
-                        else:
-                            entry["status"] = "derived"
-                            if set(drop_free) != set(all_dep_sets):
-                                entry["min_deps_drop_free"] = sorted(min(drop_free, key=len))
-                    else:
-                        entry["status"] = "pruned_no_id"
-            elif entry["recipes"]:
-                entry["status"] = "not_restricted"
-            # else: leave as "base_material" default (no recipe at all)
-
-        items[name] = entry
-
-    mark_restricted_via_shared_ids(items, page_ids or {})
-    return items
-
-
-RESTRICTED_STATUSES = ("clog_item", "derived", "derived_drop_free")
-
-
-def mark_restricted_via_shared_ids(items: dict, page_ids: Dict[str, list]):
-    """
-    Some restricted items have no item ID under their own name because the
-    game shows them under another item's name. For example, every crystal
-    helm recolour is just "Crystal helm" in game, so the wiki's
-    "Crystal helm (amlodd)" has no entry in the name -> ID map. Their IDs ship
-    anyway, as variants of the entry they share a name with. Without this
-    pass they would show as pruned_no_id, which suggests they aren't
-    restricted when they are.
-    """
-    shipped_by_id: Dict[int, str] = {}
-    for name, entry in items.items():
-        if entry["status"] in RESTRICTED_STATUSES:
-            for item_id in entry["item_ids"] or []:
-                shipped_by_id.setdefault(item_id, name)
-
-    for name, entry in items.items():
-        if entry["status"] != "pruned_no_id":
-            continue
-        own_ids = page_ids.get(name, [])
-        shipped_under = sorted({shipped_by_id[i] for i in own_ids if i in shipped_by_id})
-        if shipped_under:
-            entry["status"] = "derived_shared_id"
-            entry["item_ids"] = sorted(own_ids)
-            entry["shipped_under"] = shipped_under
+    return export
 
 
 HTML_TEMPLATE = """<!doctype html>
@@ -283,7 +155,6 @@ const STATUS_LABELS = {
   clog_item: "CLOG ITEM",
   derived: "RESTRICTED",
   derived_drop_free: "RESTRICTED (unless drops count)",
-  derived_shared_id: "RESTRICTED (IDs shipped under another item)",
   pruned_redundant: "PRUNED (redundant untradeable)",
   pruned_no_id: "PRUNED (no item ID)",
   not_restricted: "NOT RESTRICTED",
@@ -293,7 +164,6 @@ const STATUS_CLASS = {
   clog_item: "b-clog",
   derived: "b-derived",
   derived_drop_free: "b-derived",
-  derived_shared_id: "b-derived",
   pruned_redundant: "b-pruned",
   pruned_no_id: "b-pruned",
   not_restricted: "b-notrestricted",
@@ -303,7 +173,6 @@ const STATUS_COLORS = {
   clog_item: "#6a4fb3",
   derived: "#2a8f4d",
   derived_drop_free: "#5fa832",
-  derived_shared_id: "#2a8f4d",
   pruned_redundant: "#b3552a",
   pruned_no_id: "#b3552a",
   not_restricted: "#888888",
@@ -499,7 +368,7 @@ function buildSubgraph(rootName, includeUpstream, pruneUnrestricted) {
 
 function computePrimaryChain(rootName) {
   // Follows only entry.best_recipe_idx at each step - the exact recipe
-  // find_minimum_clog_dependencies picked, i.e. the chain that actually
+  // the generator picked, i.e. the chain that actually
   // determines what ships in clog_restrictions.json, as opposed to every
   // other recipe alternative the raw wiki graph happens to record. A clog
   // item terminates the chain: unlocking it satisfies the requirement
@@ -655,11 +524,6 @@ function showItem(name) {
     ids.textContent = "Item IDs: " + entry.item_ids.join(", ");
     panel.appendChild(ids);
   }
-  if (entry.shipped_under) {
-    const shared = document.createElement("p");
-    shared.textContent = "Shown in game as, and restricted via: " + entry.shipped_under.join(", ");
-    panel.appendChild(shared);
-  }
 
   const includeUpstream = document.getElementById("show-upstream").checked;
   const hasUpstream = includeUpstream && (REVERSE[name] || []).length > 0;
@@ -773,55 +637,15 @@ def render_html(export_data: dict, vis_js: str, vis_css: str) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build the local dependency-chain explorer")
-    parser.add_argument("--output", type=str, default="output/explorer.html", help="Output HTML file path")
+    parser = argparse.ArgumentParser(description="Build the dependency explorer page")
+    parser.add_argument("--output", type=Path, default=Path(__file__).parent.parent / "output" / "explorer.html")
     args = parser.parse_args()
 
-    cache_manager = CacheManager()
-    wiki_client = OSRSWikiClient(cache_manager)
-
-    print("Loading cached data (no network calls; run clog_dependency_builder.py first if cache is stale)...")
-    clog_items = wiki_client.fetch_collection_log_items(force_refresh=False)
-    recipes = wiki_client.fetch_all_recipes(force_refresh=False)
-    primary_ids, all_ids, page_ids, tradeable_names = wiki_client.fetch_all_items(force_refresh=False)
-
-    shop_lines = wiki_client.fetch_shop_lines(force_refresh=False)
-    drop_lines = wiki_client.fetch_drop_lines(force_refresh=False)
-    shop_buyable_names = build_shop_buyable_names(shop_lines)
-    drop_obtainable_names = build_drop_obtainable_names(drop_lines)
-
-    recipe_additions = load_manual_recipe_additions()
-    drop_source_exclusions = {
-        name for name, entry in recipe_additions.items() if entry.get("ignore_drop_sources")
-    }
-
-    resolver = DependencyResolver(clog_items)
-    resolver.build_recipe_graph(recipes)
-    resolver.apply_manual_recipe_additions(recipe_additions)
-    resolver.build_variant_relationships(primary_ids, all_ids)
-
-    # Same second pass generate_output_json uses, so the explorer's
-    # "unless drops count" badge can't disagree with the shipped data
-    drop_free_names = drop_obtainable_names - resolver.clog_variant_names - drop_source_exclusions
-    drop_free_resolver = DependencyResolver(clog_items, free_names=drop_free_names)
-    drop_free_resolver.recipes_by_item = resolver.recipes_by_item
-
-    manual_recipes = load_manual_recipes()
-
-    print("Computing reachable clog-relevant item set...")
-    export_data = build_export_data(
-        resolver, clog_items, primary_ids, all_ids, tradeable_names, manual_recipes,
-        drop_free_resolver=drop_free_resolver, drop_obtainable_names=drop_obtainable_names,
-        shop_buyable_names=shop_buyable_names, page_ids=page_ids
-    )
-    print(f"  {len(export_data)} items included")
-
-    vis_js, vis_css = load_vis_assets()
-    html = render_html(export_data, vis_js, vis_css)
-    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    with open(args.output, "w") as f:
-        f.write(html)
-    print(f"Wrote {args.output} ({len(html) / 1024:.0f} KB)")
+    export_data = build_export_data(Restrictions.from_wiki(WikiClient(), load_exceptions()))
+    html = render_html(export_data, *load_vis_assets())
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(html, encoding="utf-8")
+    print(f"Wrote {args.output} ({len(export_data)} items, {len(html) / 1024:.0f} KB)")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
 __pycache__
+cache/
 output/explorer.html
 .venv/
+.pytest_cache/
+*.egg-info/

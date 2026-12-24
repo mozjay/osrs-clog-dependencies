@@ -1,8 +1,19 @@
 [project]
 name = "osrs-clog-dependencies"
 version = "0.1.0"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
     "requests>=2.28.0",
     "pyvis>=0.3.2",
 ]
+
+[project.scripts]
+build-data = "clog_dependency_builder:main"
+build-explorer = "build_explorer:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = ["pytest>=8"]

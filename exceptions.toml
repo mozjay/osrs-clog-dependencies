@@ -1,0 +1,34 @@
+# Things the wiki's recipes leave out. Write each item as the wiki names it.
+# To see what an item needs once you've added it:
+#   uv run build-data --visualize "Item name"
+
+# The wiki has no recipe for these: item = what it's made from.
+# If one of them is also a drop, the drop doesn't count as another way to get it.
+[recipes]
+# Shade Catacombs chests give the log item first, and the scroll only once it has been read
+"Runescroll of bloodbark" = ["Bloody notes"]
+"Runescroll of swampbark" = ["Tree wizards' journal"]
+# Made by failing to smith Infernal blend, and can be turned back into it
+"Malformed infernal blend" = ["Oathplate shards"]
+# Cosmetic versions
+"Amulet of rancour (s)" = ["Amulet of rancour"]
+"Infernal axe (or) (Trailblazer Reloaded)" = ["Infernal axe (or)"]
+"Infernal harpoon (or) (Trailblazer Reloaded)" = ["Infernal harpoon (or)"]
+"Infernal pickaxe (or) (Trailblazer Reloaded)" = ["Infernal pickaxe (or)"]
+# Autocast versions, swapped freely with the normal ones
+"Accursed sceptre (a)" = ["Accursed sceptre"]
+"Thammaron's sceptre (a)" = ["Thammaron's sceptre"]
+
+# The wiki has a recipe for these, but it leaves something out: item = what's missing
+[extra_materials]
+# The scroll has to be read before the armour can be made
+"Bloodbark helm" = ["Runescroll of bloodbark"]
+"Bloodbark body" = ["Runescroll of bloodbark"]
+"Bloodbark legs" = ["Runescroll of bloodbark"]
+"Bloodbark gauntlets" = ["Runescroll of bloodbark"]
+"Bloodbark boots" = ["Runescroll of bloodbark"]
+"Swampbark helm" = ["Runescroll of swampbark"]
+"Swampbark body" = ["Runescroll of swampbark"]
+"Swampbark legs" = ["Runescroll of swampbark"]
+"Swampbark gauntlets" = ["Runescroll of swampbark"]
+"Swampbark boots" = ["Runescroll of swampbark"]
