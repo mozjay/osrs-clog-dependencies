@@ -1,0 +1,20 @@
+Copyright (c) 2026 mozjay. All rights reserved.
+
+This repository is public so that anyone can see how the data for the Clogman
+Mode RuneLite plugin is made. No licence is given to copy, modify or
+redistribute it, beyond what GitHub's Terms of Service allow, without written
+permission from the copyright holder.
+
+This notice does not cover:
+
+- Item data taken from the Old School RuneScape Wiki
+  (https://oldschool.runescape.wiki), which is licensed under CC BY-NC-SA 3.0
+  (https://creativecommons.org/licenses/by-nc-sa/3.0/). This includes the wiki
+  data in output/ and docs/.
+- The copy of clog_restrictions.json shipped with Clogman Mode, which is
+  distributed under that project's own licence.
+- Third-party code, such as the vis-network library included in
+  docs/index.html, which keeps its own licence.
+
+Old School RuneScape is a trademark of Jagex Ltd. This project is not
+affiliated with or endorsed by Jagex.
