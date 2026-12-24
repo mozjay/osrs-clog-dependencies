@@ -1,6 +1,6 @@
 # Things the wiki's recipes leave out. Write each item as the wiki names it.
 # To see what an item needs once you've added it:
-#   uv run python3 clog_dependency_builder.py --visualize "Item name"
+#   uv run build-data --visualize "Item name"
 
 # The wiki has no recipe for these: item = what it's made from.
 # If one of them is also a drop, the drop doesn't count as another way to get it.

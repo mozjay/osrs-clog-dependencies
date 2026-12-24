@@ -27,20 +27,20 @@ Clog items and their variants are never treated as drop-obtainable: getting one 
 
 ## Usage
 
-Dependencies are managed with [`uv`](https://docs.astral.sh/uv/). Run `uv sync` once, then prefix commands with `uv run`:
+Dependencies are managed with [`uv`](https://docs.astral.sh/uv/), which installs what it needs on the first run:
 
 ```bash
 # Generate output (uses cached data if less than 7 days old)
-uv run python3 clog_dependency_builder.py
+uv run build-data
 
 # Force refresh cached data
-uv run python3 clog_dependency_builder.py --refresh-cache
+uv run build-data --refresh-cache
 
 # Explain what one item needs and why
-uv run python3 clog_dependency_builder.py --visualize "Item Name"
+uv run build-data --visualize "Item Name"
 
 # Force an explicit version bump (see Versioning)
-uv run python3 clog_dependency_builder.py --set-version 1.6.0
+uv run build-data --set-version 1.6.0
 
 # Run the tests (these never contact the wiki)
 uv run pytest
@@ -71,10 +71,10 @@ For the detail, look at the git diff of `clog_restrictions.pretty.json`.
 `build_explorer.py` generates a self-contained `output/explorer.html` for browsing any item's full dependency chain as an interactive graph (not just the minimal set that ships in `clog_restrictions.json`):
 
 ```bash
-uv run python3 build_explorer.py
+uv run build-explorer
 ```
 
-A hosted snapshot lives at `docs/index.html`, published via GitHub Pages: https://mozjay.github.io/osrs-clog-dependencies/. It's regenerated and committed manually on release (`uv run python3 build_explorer.py --output docs/index.html`), not automatically - it tracks whatever's live in the plugin, not the latest wiki state.
+A hosted snapshot lives at `docs/index.html`, published via GitHub Pages: https://mozjay.github.io/osrs-clog-dependencies/. It's regenerated and committed manually on release (`uv run build-explorer --output docs/index.html`), not automatically - it tracks whatever's live in the plugin, not the latest wiki state.
 
 ## Exceptions
 
@@ -95,15 +95,19 @@ Only name what it's made from. The collection log items behind that are worked o
 
 ## File Structure
 
-- `clog_dependency_builder.py` - main script: checks and writes the output
-- `wiki.py` - downloads and caches wiki data
-- `items.py` - items, their versions, and matching them to clog items
-- `recipes.py` - recipes, exceptions, and working out what each item needs
-- `restrictions.py` - decides what is restricted and shapes the output
-- `build_explorer.py` - dependency graph explorer
 - `exceptions.toml` - what the wiki leaves out (see above)
-- `test_restrictions.py` - tests
-- `cache/` - cached wiki data (7 day TTL)
+- `src/` - the code
+  - `clog_dependency_builder.py` - main script: checks and writes the output
+  - `wiki.py` - downloads and caches wiki data
+  - `items.py` - items, their versions, and matching them to clog items
+  - `recipes.py` - recipes, exceptions, and working out what each item needs
+  - `restrictions.py` - decides what is restricted and shapes the output
+  - `build_explorer.py` - dependency graph explorer
+  - `test_restrictions.py` - tests
 - `output/` - generated output files
+- `docs/` - the hosted explorer page
+- `cache/` - downloaded wiki data, made on the first run and not committed (7 day TTL)
 
-Item data comes from the [Old School RuneScape Wiki](https://oldschool.runescape.wiki), licensed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+## Licence
+
+The code is under the [BSD 2-Clause License](LICENSE), the same as Clogman Mode. Item data comes from the [Old School RuneScape Wiki](https://oldschool.runescape.wiki) and stays under its own licence, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).

@@ -11,7 +11,7 @@ API_URL = "https://oldschool.runescape.wiki/api.php"
 CLOG_URL = "https://oldschool.runescape.wiki/w/Module:Collection_log/data.json?action=raw"
 USER_AGENT = "osrs-clog-dependencies/2.0 (+https://github.com/mozjay/osrs-clog-dependencies)"
 
-CACHE_DIR = Path(__file__).parent / "cache"
+CACHE_DIR = Path(__file__).parent.parent / "cache"
 CACHE_MAX_AGE_DAYS = 7
 
 REQUEST_DELAY = 1.0  # seconds between requests
