@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0 - 2026-12-24
+Derived items now list every way to get them as `routes`, replacing `clog_dependencies`, `clog_dependencies_drop_free` and `drop_obtainable`. What each item needs hasn't changed, but shops now count as a way to get derived items too, e.g. Onyx bolt tips. Needs the plugin version that reads routes.
+- Changed: 742 items
+
 ## 1.8.1 - 2026-12-24
 - Added: accursed sceptre (a), accursed sceptre (au), thammaron's sceptre (a), thammaron's sceptre (au)
 

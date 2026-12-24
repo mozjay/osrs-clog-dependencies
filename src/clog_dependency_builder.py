@@ -41,7 +41,10 @@ def build_output(restrictions: Restrictions) -> dict:
             "clog_items_shop_buyable": sum("shop_buyable" in e for e in clog.values()),
             "clog_items_craftable_from_other_clogs": sum("craftable_from" in e for e in clog.values()),
             "derived_items_unrestricted_if_drops_free": sum(
-                e.get("clog_dependencies_drop_free") == [] for e in derived.values()
+                {"drop": True} in e["routes"] for e in derived.values()
+            ),
+            "derived_items_unrestricted_if_shops_free": sum(
+                {"shop": True} in e["routes"] for e in derived.values()
             ),
         },
         "collectionLogItems": clog,
@@ -65,7 +68,7 @@ def find_problems(old: dict, new: dict) -> List[str]:
             if item_id in owners:
                 problems.append(f"Item {item_id} is in both '{owners[item_id]}' and '{name}'")
             owners[item_id] = name
-        if any(str(i) not in known for route in entry["clog_dependencies"] for i in route):
+        if any(str(i) not in known for route in entry["routes"] for i in route.get("needs", [])):
             problems.append(f"'{name}' needs a log item that isn't in the data")
 
     # The plugin drops saved unlocks for log items it doesn't know, so losing
