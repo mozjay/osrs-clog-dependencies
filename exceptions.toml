@@ -15,6 +15,9 @@
 "Infernal axe (or) (Trailblazer Reloaded)" = ["Infernal axe (or)"]
 "Infernal harpoon (or) (Trailblazer Reloaded)" = ["Infernal harpoon (or)"]
 "Infernal pickaxe (or) (Trailblazer Reloaded)" = ["Infernal pickaxe (or)"]
+# Autocast versions, swapped freely with the normal ones
+"Accursed sceptre (a)" = ["Accursed sceptre"]
+"Thammaron's sceptre (a)" = ["Thammaron's sceptre"]
 
 # The wiki has a recipe for these, but it leaves something out: item = what's missing
 [extra_materials]
