@@ -1,5 +1,6 @@
 """Turns the solved recipe graph into the plugin's restriction data."""
 
+import re
 from collections import defaultdict
 from typing import Dict, Iterable, List, Optional, Set
 
@@ -182,7 +183,9 @@ class Restrictions:
 
     def unlinked_lookalikes(self) -> List[str]:
         """
-        Items with a restricted item's display name that nothing links to it.
+        Items named like a restricted item that nothing links to it. A page
+        counts without its last bracket too, so "Accursed sceptre (a)" is
+        named like "Accursed sceptre".
 
         They are left unrestricted. Most are rightly separate (quest props,
         minigame copies), but a new one may be a real variant whose recipe is
@@ -196,12 +199,15 @@ class Restrictions:
             if clog.item:
                 originals[clog.name.lower()].add(clog.item.key)
                 originals[clog.item.name.lower()].add(clog.item.key)
-        return sorted(
-            item.key for name, keys in originals.items() for item in self.catalogue.by_name.get(name, [])
-            if item.key not in self.gated and item.key not in self.clog_ids
-            and not item.is_quest and not self.recipes.get(item.key)
-            and (item.tradeable or not all(map(self.is_pointless, keys)))
-        )
+
+        def is_lookalike(item: Item) -> bool:
+            if item.key in self.gated or item.key in self.clog_ids or item.is_quest or self.recipes.get(item.key):
+                return False
+            names = {item.name.lower(), re.sub(r" \([^()]*\)$", "", item.page)}
+            same_name = {key for name in names for key in originals.get(name, ())}
+            return bool(same_name) and (item.tradeable or not all(map(self.is_pointless, same_name)))
+
+        return sorted(item.key for item in self.catalogue.items.values() if is_lookalike(item))
 
 
 def _as_lists(routes: Iterable[Route]) -> List[List[int]]:

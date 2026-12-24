@@ -14,7 +14,7 @@ A Python tool that builds dependency chains for OSRS items based on collection l
 
 Items are matched by wiki page and version, never by display name alone. Every version of a page (doses, charges, broken or locked forms) is covered as soon as one of them has a recipe, and different items that happen to share a name are kept apart.
 
-`output/unlinked_lookalikes.txt` lists items that share a log item's name but have nothing linking them to it, such as minigame copies. They aren't restricted. Untradeable copies that couldn't matter, such as graceful recolours, are left out. It's there so a wrongly missed item shows up as a new line in the diff, and needs no action otherwise.
+`output/unlinked_lookalikes.txt` lists items named like a restricted one but with nothing linking them to it, such as minigame copies. The name is also checked without its last bracket, e.g. `(a)` or `(or)`. They aren't restricted. Untradeable copies that couldn't matter, such as graceful recolours, are left out. It's there so a wrongly missed item shows up as a new line in the diff, and needs no action otherwise.
 
 ### Shops and drops
 

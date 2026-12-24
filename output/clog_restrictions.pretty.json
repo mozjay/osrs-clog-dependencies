@@ -1,10 +1,10 @@
 {
-  "version": "1.8.0",
-  "generated": "2026-12-24 12:23:18",
+  "version": "1.8.1",
+  "generated": "2026-12-24 13:17:57",
   "stats": {
     "total_clog_items": 1738,
-    "total_derived_items": 738,
-    "restricted_item_ids": 2772,
+    "total_derived_items": 742,
+    "restricted_item_ids": 2776,
     "clog_items_shop_buyable": 222,
     "clog_items_craftable_from_other_clogs": 32,
     "derived_items_unrestricted_if_drops_free": 28
@@ -16580,6 +16580,30 @@
         ]
       ]
     },
+    "accursed sceptre (a)": {
+      "name": "accursed sceptre (a)",
+      "item_ids": [
+        27679
+      ],
+      "clog_dependencies": [
+        [
+          22552,
+          27673
+        ]
+      ]
+    },
+    "accursed sceptre (au)": {
+      "name": "accursed sceptre (au)",
+      "item_ids": [
+        27676
+      ],
+      "clog_dependencies": [
+        [
+          22552,
+          27673
+        ]
+      ]
+    },
     "accursed sceptre (u)": {
       "name": "accursed sceptre (u)",
       "item_ids": [
@@ -23808,6 +23832,28 @@
       "name": "thammaron's sceptre",
       "item_ids": [
         22555
+      ],
+      "clog_dependencies": [
+        [
+          22552
+        ]
+      ]
+    },
+    "thammaron's sceptre (a)": {
+      "name": "thammaron's sceptre (a)",
+      "item_ids": [
+        27788
+      ],
+      "clog_dependencies": [
+        [
+          22552
+        ]
+      ]
+    },
+    "thammaron's sceptre (au)": {
+      "name": "thammaron's sceptre (au)",
+      "item_ids": [
+        27785
       ],
       "clog_dependencies": [
         [

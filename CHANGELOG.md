@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.1 - 2026-12-24
+- Added: accursed sceptre (a), accursed sceptre (au), thammaron's sceptre (a), thammaron's sceptre (au)
+
 ## 1.8.0 - 2026-12-24
 Items are matched by wiki page and version instead of by name, so every dose, charge and form is covered and different items that share a name are kept apart.
 - Added: 93 items
