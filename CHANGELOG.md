@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 - 2026-12-24
+Items are matched by wiki page and version instead of by name, so every dose, charge and form is covered and different items that share a name are kept apart.
+- Added: 93 items
+- Removed: fighter torso (broken), fighter torso (l), fighter torso (l) (broken), fighter torso (l)(or), fighter torso (or), granite maul (ornate handle, clamp)
+- Changed: 98 items
+
 ## [1.7.0] - 2026-12-21
 
 ### Collection Log Items
