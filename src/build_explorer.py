@@ -1,24 +1,17 @@
-#!/usr/bin/env python3
 """
 Builds a self-contained page for browsing the full dependency tree behind any
 item related to the collection log, not just what ships in
 output/clog_restrictions.json. Useful for checking why an item is or isn't
 restricted.
 
-Uses the wiki data cached by clog_dependency_builder.py if it is fresh.
-
-Usage:
-    uv run build-explorer
-    uv run build-explorer --output docs/index.html
+build-data writes it to docs/index.html from the same wiki data as the output.
 """
-import argparse
 import json
 from pathlib import Path
 from typing import Set, Tuple
 
-from recipes import DROP, SHOP, load_exceptions, recipe_routes
+from recipes import DROP, SHOP, recipe_routes
 from restrictions import Restrictions
-from wiki import WikiClient
 
 
 def load_vis_assets() -> Tuple[str, str]:
@@ -139,7 +132,7 @@ HTML_TEMPLATE = """<!doctype html>
 </head>
 <body>
 <h1>OSRS Clog Dependency Explorer</h1>
-<p>Generated __GENERATED__ &mdash; __COUNT__ items. Local QA tool, independent of output/clog_restrictions.json.</p>
+<p>Generated __GENERATED__ &mdash; __COUNT__ items. Built from the same wiki data as clog_restrictions.json.</p>
 <input id="search" placeholder="Search item name..." autocomplete="off">
 <div id="suggestions"></div>
 <div id="toolbar">
@@ -637,17 +630,8 @@ def render_html(export_data: dict, vis_js: str, vis_css: str) -> str:
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Build the dependency explorer page")
-    parser.add_argument("--output", type=Path, default=Path(__file__).parent.parent / "output" / "explorer.html")
-    args = parser.parse_args()
-
-    export_data = build_export_data(Restrictions.from_wiki(WikiClient(), load_exceptions()))
+def write_page(restrictions: Restrictions, path: Path):
+    export_data = build_export_data(restrictions)
     html = render_html(export_data, *load_vis_assets())
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(html, encoding="utf-8")
-    print(f"Wrote {args.output} ({len(export_data)} items, {len(html) / 1024:.0f} KB)")
-
-
-if __name__ == "__main__":
-    main()
+    path.write_text(html, encoding="utf-8")
+    print(f"  Wrote {path} ({len(export_data)} items, {len(html) / 1024:.0f} KB)")

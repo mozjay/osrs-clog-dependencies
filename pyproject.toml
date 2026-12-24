@@ -9,7 +9,6 @@ dependencies = [
 
 [project.scripts]
 build-data = "clog_dependency_builder:main"
-build-explorer = "build_explorer:main"
 
 [build-system]
 requires = ["setuptools>=64"]
